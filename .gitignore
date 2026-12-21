@@ -1,0 +1,29 @@
+# Secrets: never commit keys (temp/.env holds the OpenRouter key)
+temp/
+.env
+.env.*
+*.pem
+*.key
+
+# Local tooling
+.claude/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node / Vite
+node_modules/
+dist/
+test-results/
+*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

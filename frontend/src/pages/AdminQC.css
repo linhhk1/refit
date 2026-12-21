@@ -1,0 +1,98 @@
+/* From final/AdminQC.dc.html <style>, page rules only; the shell, .pic and .sr live in shared CSS. */
+[data-page="admin-qc"] .card{background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px}
+[data-page="admin-qc"] .crumb a{color:#1E3AC8;font-weight:700;text-decoration:none}
+[data-page="admin-qc"] .crumb a:hover{text-decoration:underline}
+[data-page="admin-qc"] .a-search{position:relative;display:block;flex:1 1 260px;min-width:0;max-width:360px}
+[data-page="admin-qc"] .a-search svg{position:absolute;left:12px;top:50%;margin-top:-8px;color:#4F5973;pointer-events:none}
+[data-page="admin-qc"] .a-search .field{padding-left:38px;background:#FFFFFF;min-height:44px;font-size:14px}
+/* Buttons the staff pages add to refit.css. */
+[data-page="admin-qc"] .btn.a-quiet{background:#FFFFFF;border-color:#C3CEDF;color:#2D354C}
+[data-page="admin-qc"] .btn.a-quiet:hover:not(:disabled){border-color:#0E1635;color:#0E1635}
+[data-page="admin-qc"] .btn.a-danger{background:#FFFFFF;border-color:#B91C2E;color:#B91C2E}
+[data-page="admin-qc"] .btn.a-danger:hover{background:#FEF1F3}
+[data-page="admin-qc"] .btn.a-danger-on{background:#B91C2E;border-color:#B91C2E;color:#FFFFFF}
+/* Queue: one row of compact buttons, the open item outlined in cobalt. */
+[data-page="admin-qc"] .qitem{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:#0E1635;background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:14px;padding:12px 14px;cursor:pointer;min-width:0;transition:border-color .18s ease,background-color .18s ease}
+[data-page="admin-qc"] .qitem:hover{border-color:#65708A}
+[data-page="admin-qc"] .qitem[aria-pressed="true"]{border-color:#1E3AC8;background:#EEF2FA;box-shadow:inset 0 0 0 1px #1E3AC8}
+/* Step number before each work block. */
+[data-page="admin-qc"] .qc-step-h{margin:0;display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}
+[data-page="admin-qc"] .step{width:28px;height:28px;flex:none;border-radius:999px;background:#0E1635;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+[data-page="admin-qc"] .step.done{background:#006B46}
+/* Listing facts the seller entered. */
+[data-page="admin-qc"] .qc-info{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:8px 0 4px}
+[data-page="admin-qc"] .qc-info dt{font-size:14px;font-weight:700;margin:0 0 4px}
+[data-page="admin-qc"] .qc-info dd{margin:0;font-size:15px;overflow-wrap:anywhere}
+/* 10-cell result bar and grade ladder. */
+[data-page="admin-qc"] .cbar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+[data-page="admin-qc"] .cbar>span{height:8px;border-radius:3px;background:#E9EEF5;border:1px solid #D9E0EA}
+[data-page="admin-qc"] .cbar>span[data-st="pass"]{background:#008053;border-color:#008053}
+[data-page="admin-qc"] .cbar>span[data-st="defect"]{background:#0A6A90;border-color:#0A6A90}
+[data-page="admin-qc"] .cbar>span[data-st="fail"]{background:#B91C2E;border-color:#B91C2E}
+[data-page="admin-qc"] .cbar>span[data-st="na"]{background:#C3CEDF;border-color:#C3CEDF}
+[data-page="admin-qc"] .ladder{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+[data-page="admin-qc"] .ladder>li{border:1.5px solid #D9E0EA;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;font-size:13px;line-height:1.35;color:#4F5973;background:#FFFFFF}
+[data-page="admin-qc"] .ladder>li[data-on="true"]{border-color:#1E3AC8;background:#EEF2FA;color:#0E1635;box-shadow:0 0 0 1.5px #1E3AC8}
+[data-page="admin-qc"] .ladder>li.lad-x[data-on="true"]{border-color:#B91C2E;background:#FEF1F3;box-shadow:0 0 0 1.5px #B91C2E}
+[data-page="admin-qc"] .stamp.stamp-x{color:#B91C2E;border-color:#B91C2E;background:#FFFFFF;box-shadow:0 0 0 2px #FFFFFF,0 0 0 3px #B91C2E}
+[data-page="admin-qc"] .stamp.qc-pending{color:#4F5973;border:2px dashed #65708A;box-shadow:none;background:#FFFFFF}
+[data-page="admin-qc"] .stamp.qc-fail{color:#FFFFFF;background:#B91C2E;border-color:#B91C2E;box-shadow:0 0 0 2px #FFFFFF,0 0 0 3px #B91C2E}
+/* Checklist rows and their answer group. */
+[data-page="admin-qc"] .crit{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid #E9EEF5}
+[data-page="admin-qc"] .crit:first-child{border-top:0}
+[data-page="admin-qc"] .seg3{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#F2F4F3;flex:none}
+[data-page="admin-qc"] .seg3 button{min-height:40px;padding:0 14px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#2D354C;cursor:pointer;white-space:nowrap}
+[data-page="admin-qc"] .seg3 button:disabled{cursor:default}
+[data-page="admin-qc"] .seg3 button:hover:not(:disabled):not([aria-pressed="true"]){background:#FFFFFF}
+[data-page="admin-qc"] .seg3 button[aria-pressed="true"].ok{background:#006B46;color:#FFFFFF}
+[data-page="admin-qc"] .seg3 button[aria-pressed="true"].def{background:#0A6A90;color:#FFFFFF}
+[data-page="admin-qc"] .seg3 button[aria-pressed="true"].fail{background:#B91C2E;color:#FFFFFF}
+[data-page="admin-qc"] .seg3 button[aria-pressed="true"].na{background:#4F5973;color:#FFFFFF}
+/* Folded secondary content. */
+[data-page="admin-qc"] details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:14px;color:#1E3AC8}
+[data-page="admin-qc"] details.fold>summary::-webkit-details-marker{display:none}
+[data-page="admin-qc"] details.fold>summary svg{flex:none;transition:transform .18s ease}
+[data-page="admin-qc"] details.fold[open]>summary svg{transform:rotate(90deg)}
+/* Photo slots. */
+[data-page="admin-qc"] .slot{border-radius:12px;border:1.5px dashed #65708A;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center;aspect-ratio:4/3;color:#2D354C}
+[data-page="admin-qc"] .slot.need{border-color:#0A6A90;background:#F3FAFD}
+[data-page="admin-qc"] .slot-full{position:relative;border-radius:12px;overflow:hidden;background:#F3ECE1;aspect-ratio:4/3}
+[data-page="admin-qc"] .slot-full>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+[data-page="admin-qc"] .slot-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:999px;border:0;background:#FFFFFF;color:#0E1635;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(14,22,53,.2)}
+[data-page="admin-qc"] .slot-x:hover{color:#B91C2E}
+/* Result summary: defects, fee breakdown, readiness. */
+[data-page="admin-qc"] .defs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+[data-page="admin-qc"] .defs>li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:#F3FAFD;border-radius:10px;padding:8px 10px;font-size:14px}
+[data-page="admin-qc"] .defs a{color:#1E3AC8;font-weight:700;font-size:13px;white-space:nowrap;min-height:24px;display:inline-flex;align-items:center}
+[data-page="admin-qc"] .calc-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #E9EEF5}
+[data-page="admin-qc"] .calc-op{width:24px;height:24px;flex:none;border-radius:999px;background:#E9EEF5;color:#1E3AC8;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;line-height:1}
+[data-page="admin-qc"] .calc-row dt{flex:1 1 auto;min-width:0;font-size:14px;font-weight:700}
+[data-page="admin-qc"] .calc-row dd{margin:0;text-align:right;font-size:18px;font-weight:800;white-space:nowrap}
+[data-page="admin-qc"] .ready li{display:flex;align-items:center;gap:8px;font-size:14px;padding:3px 0}
+[data-page="admin-qc"] .qc-refuse{border:1.5px solid #B91C2E;border-radius:12px;margin:0;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+[data-page="admin-qc"] .qc-refuse legend{padding:0 6px;font-size:14px;font-weight:800;color:#B91C2E}
+/* Phone action bar: grade, readiness and the primary action stay reachable. */
+[data-page="admin-qc"] .qc-bar{display:none}
+@media (min-width:901px){[data-page="admin-qc"] .qc-aside{position:sticky;top:16px}}
+@media (max-width:1100px){[data-page="admin-qc"] .ladder{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+[data-page="admin-qc"] .qc-queue{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
+[data-page="admin-qc"] .qc-queue>*{flex:0 0 250px;scroll-snap-align:start}
+[data-page="admin-qc"] .qc-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#FFFFFF;border-top:1px solid #D9E0EA;box-shadow:0 -4px 16px rgba(14,22,53,.08)}
+[data-page="admin-qc"] .qc-bar .stamp{font-size:15px;padding:4px 10px}
+[data-page="admin-qc"] .qc-formpad{padding-bottom:84px}
+}
+@media (max-width:640px){
+[data-page="admin-qc"] .seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+[data-page="admin-qc"] .seg3[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-page="admin-qc"] .seg3 button{min-height:44px;padding:0 6px}
+[data-page="admin-qc"] .crit{padding:12px}
+[data-page="admin-qc"] .slots{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+[data-page="admin-qc"] .card{border-radius:14px}
+[data-page="admin-qc"] .qc-h1{font-size:26px!important}
+[data-page="admin-qc"] .a-search{max-width:none;flex-basis:100%}
+}
+[data-page="admin-qc"] .qc-measure{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+[data-page="admin-qc"] .qc-bulky{margin:0;padding:10px 12px;border-radius:10px;background:#F2F4F3;color:#2D354C;font-size:14px;font-weight:700}
+[data-page="admin-qc"] .qc-bulky.on{background:#FFF4DE;color:#7A4A00}
+@media (max-width:640px){[data-page="admin-qc"] .qc-measure{grid-template-columns:repeat(2,minmax(0,1fr))}}

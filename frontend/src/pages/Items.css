@@ -1,0 +1,90 @@
+/* ===== Page: items ===== */
+/* Listing cards: the name link stretches over the card, the cart button sits above it. */
+[data-page="items"] .lcard-cart:disabled{opacity:1;background:#E3F9EF;border-color:#E3F9EF;color:#005236;cursor:default}
+/* Toolbar: one row of group chips, the "Lọc thêm" toggle and the sort. */
+[data-page="items"] .more-btn{position:relative}
+[data-page="items"] .more-btn[aria-expanded="true"]{background:#0E1635;border-color:#0E1635;color:#FFFFFF}
+[data-page="items"] .more-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#1E3AC8;color:#FFFFFF;font-size:12px;font-weight:800}
+[data-page="items"] .more-btn[aria-expanded="true"] .more-count{background:#2CE69B;color:#0E1635}
+[data-page="items"] .facet-h{margin:0 0 10px;font-size:14px;font-weight:800;color:#0E1635}
+[data-page="items"] .facet-chips{display:flex;flex-wrap:wrap;gap:8px}
+[data-page="items"] .x-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 8px 0 14px;border-radius:999px;border:0;background:#E9EEF5;color:#0E1635;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+[data-page="items"] .x-chip:hover{background:#D9E0EA}
+[data-page="items"] .x-chip svg{flex:none}
+[data-page="items"] .link-btn{appearance:none;border:0;background:none;padding:0 4px;min-height:36px;font:inherit;font-size:14px;font-weight:700;color:#1E3AC8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+[data-page="items"] .link-btn:hover{color:#162CA1}
+[data-page="items"] .sort-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[data-page="items"] .sort select{width:auto;min-height:44px;padding:8px 36px 8px 12px}
+/* Folded help: three plain accordions. */
+[data-page="items"] .help{border-top:1.5px solid #D9E0EA}
+[data-page="items"] .help>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:6px 0;font-size:17px;font-weight:800}
+[data-page="items"] .help>summary::-webkit-details-marker{display:none}
+[data-page="items"] .help>summary svg{flex:none;transition:transform .18s ease;color:#1E3AC8}
+[data-page="items"] .help[open]>summary svg{transform:rotate(45deg)}
+[data-page="items"] .help>summary:focus-visible{outline:3px solid #0E1635;outline-offset:2px;border-radius:6px}
+[data-page="items"] .help-body{padding:0 0 18px;font-size:15px;color:#2D354C;display:flex;flex-direction:column;gap:8px}
+[data-page="items"] .help-body p{margin:0}
+/* Cart bar: appears after the first add, keeps the next step in reach. */
+[data-page="items"] .cartbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#FFFFFF;border-top:1.5px solid #D9E0EA;box-shadow:0 -8px 24px rgba(14,22,53,.10);animation:rf-rise .32s cubic-bezier(.2,.8,.2,1) both}
+[data-page="items"]:has(.cartbar) .rf-foot{padding-bottom:132px}
+/* Free-delivery meter inside the cart bar (from c3): one segment per listing, against 500.000 ₫. */
+[data-page="items"] .meter{display:flex;height:8px;border-radius:999px;background:#E9EEF5;overflow:hidden;margin-top:8px;max-width:420px}
+[data-page="items"] .meter>span{display:block;height:100%;border-right:2px solid #FFFFFF;box-sizing:border-box}
+[data-page="items"] .meter>span:last-child{border-right:0}
+/* Quick grade chips beside the group chips. */
+[data-page="items"] .grade-chips{display:flex;align-items:center;gap:8px}
+[data-page="items"] .grade-lbl{font-size:14px;font-weight:800;color:#4F5973}
+/* Combo cross-sell tiles (from c3). */
+[data-page="items"] .xtile{display:grid;grid-template-columns:200px minmax(0,1fr);background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px;overflow:hidden;color:#0E1635;text-decoration:none}
+[data-page="items"] .xtile .pic{min-height:170px}
+[data-page="items"] .trust li{display:flex;gap:8px;align-items:flex-start}
+/* Filler tile: closes a short last grid row; span set per breakpoint from the result count. */
+[data-page="items"] .fill-tile{display:none}
+@media (min-width:1024px){[data-page="items"] .fill-tile.d1{display:flex;grid-column:span 3}[data-page="items"] .fill-tile.d2{display:flex;grid-column:span 2}[data-page="items"] .fill-tile.d3{display:flex;grid-column:span 1}}
+@media (min-width:641px) and (max-width:1023px){[data-page="items"] .fill-tile.t1{display:flex;grid-column:span 2}[data-page="items"] .fill-tile.t2{display:flex;grid-column:span 1}}
+@media (max-width:640px){[data-page="items"] .fill-tile.m1{display:flex;grid-column:span 1;padding:14px!important}[data-page="items"] .fill-tile.m1 p:first-of-type{font-size:16px!important}[data-page="items"] .fill-tile.m1 .btn{width:100%}}
+@media (min-width:641px) and (max-width:1023px){
+[data-page="items"] .facets{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media (max-width:900px){
+[data-page="items"] .help-wrap{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+}
+@media (max-width:640px){
+[data-page="items"] .page-top{padding-top:28px!important}
+[data-page="items"] .lead{font-size:15px!important}
+[data-page="items"] .shop-seg{width:100%}
+[data-page="items"] .shop-seg>.seg-btn{flex:1 1 0;justify-content:center}
+[data-page="items"] .toolbar{gap:10px!important}
+[data-page="items"] .group-chips{order:3;flex:1 1 100%!important;flex-wrap:wrap!important;overflow:visible!important}
+[data-page="items"] .tool-right{flex:1 1 100%!important;justify-content:space-between!important}
+[data-page="items"] .tool-right>*{flex:1 1 0;min-width:0}
+[data-page="items"] .tool-right select{width:100%;font-size:14px!important;padding:8px 28px 8px 10px!important}
+[data-page="items"] .ship-long{display:none!important}
+[data-page="items"] .ship-short{display:block!important}
+[data-page="items"] .facets{grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+[data-page="items"] .facet-panel{padding:16px!important}
+[data-page="items"] .facet-chips{flex-wrap:wrap!important;overflow:visible!important}
+[data-page="items"] .panel-foot{flex-direction:column-reverse;align-items:stretch!important}
+[data-page="items"] .panel-foot .btn{width:100%}
+[data-page="items"] .lcard-place{font-size:12px!important}
+[data-page="items"] .lcard-new{top:6px!important;right:6px!important;font-size:10px!important;padding:2px 7px!important}
+[data-page="items"] .lcard .stamp{position:absolute;top:6px!important;left:6px!important}
+[data-page="items"] .grade-chips{order:4;flex:1 1 100%}
+[data-page="items"] .lcard-combo{font-size:12px!important}
+[data-page="items"] .xtile{grid-template-columns:112px minmax(0,1fr)}
+[data-page="items"] .xtile .pic{min-height:140px}
+[data-page="items"] .xtile-body{padding:14px!important}
+[data-page="items"] .xtile .pill{white-space:normal}
+[data-page="items"] .meter{margin-top:6px}
+[data-page="items"]:has(.cartbar) .rf-foot{padding-bottom:120px}
+[data-page="items"] .ship-note{font-size:13px!important}
+[data-page="items"] .help>summary{font-size:16px}
+[data-page="items"] .cart-sum{font-size:13px!important}
+[data-page="items"] .cart-hint{display:none!important}
+[data-page="items"] .cart-fee{display:none!important}
+[data-page="items"] .cart-sep{display:none!important}
+[data-page="items"] .cart-sum>span{display:block}
+[data-page="items"] .cart-ic{display:none!important}
+[data-page="items"] .cartbar .btn{padding:0 14px}
+}
+@media (prefers-reduced-motion: reduce){[data-page="items"] .help>summary svg{transition:none}[data-page="items"] .cartbar{animation:none}}

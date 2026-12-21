@@ -1,0 +1,101 @@
+/* ===== Page: home ===== */
+/* Photos: oak behind, cover crop. */
+/* Hero quick entry: light outline chips on navy, each one a link into the shop. */
+[data-page="home"] .entry{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 18px 0 8px;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;transition:background-color .18s ease,border-color .18s ease}
+[data-page="home"] .entry>span{width:34px;height:34px;border-radius:999px;background:#2CE69B;color:#0E1635;display:inline-flex;align-items:center;justify-content:center;flex:none}
+[data-page="home"] .entry:hover{background:rgba(255,255,255,.1);border-color:#FFFFFF}
+[data-page="home"] .entry small{font-weight:500;font-size:13px;color:#C3CEDF}
+/* Combo tiles in the hero: the whole tile is the link. */
+[data-page="home"] .combo-tile{display:grid;grid-template-columns:200px minmax(0,1fr);background:#FFFFFF;color:#0E1635;border-radius:16px;overflow:hidden;text-decoration:none}
+[data-page="home"] .combo-tile .pic{min-height:184px}
+[data-page="home"] .combo-tile .go svg{transition:transform .18s ease}
+[data-page="home"] .combo-tile:hover .go svg{transform:translateX(3px)}
+/* Listing cards: the name link stretches over the card, the cart button sits above it. */
+/* Combo cards */
+[data-page="home"] .ccard{display:flex;flex-direction:column;border:1.5px solid #D9E0EA;border-radius:16px;background:#FFFFFF;color:#0E1635;text-decoration:none;overflow:hidden}
+[data-page="home"] .ccard .pic{aspect-ratio:16/9}
+/* Services strip */
+[data-page="home"] .svc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+[data-page="home"] .svc>li{display:flex;gap:12px;align-items:flex-start;padding:20px 18px;border-right:1.5px solid #D9E0EA}
+[data-page="home"] .svc>li:last-child{border-right:0}
+[data-page="home"] .svc-ic{width:40px;height:40px;border-radius:12px;background:#E9EEF5;color:#1E3AC8;display:inline-flex;align-items:center;justify-content:center;flex:none}
+/* Numbered steps */
+[data-page="home"] .steps{list-style:none;margin:0;padding:0;counter-reset:st}
+[data-page="home"] .steps>li{counter-increment:st;position:relative;padding-left:44px;min-width:0}
+[data-page="home"] .steps>li::before{content:counter(st);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:#1E3AC8;color:#FFFFFF}
+[data-page="home"] .sell-band .steps>li::before{background:#2CE69B;color:#0E1635}
+[data-page="home"] .buy-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 28px}
+/* Fee calculator (white card on the navy seller band) */
+[data-page="home"] .calc{background:#FFFFFF;color:#0E1635;border-radius:16px;padding:22px 24px 20px;display:flex;flex-direction:column;gap:16px}
+[data-page="home"] .calc fieldset{border:0;margin:0;padding:0;min-width:0}
+[data-page="home"] .calc legend{font-size:13px;font-weight:700;color:#4F5973;margin-bottom:6px;padding:0}
+[data-page="home"] .calc-rows{margin:0;display:flex;flex-direction:column}
+[data-page="home"] .calc-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E9EEF5}
+[data-page="home"] .calc-op{width:28px;height:28px;flex:none;border-radius:999px;background:#E9EEF5;color:#1E3AC8;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;line-height:1}
+[data-page="home"] .calc-row dt{flex:1 1 auto;min-width:0;font-size:15px;font-weight:700}
+[data-page="home"] .calc-row dt small{display:block;font-size:13px;font-weight:500;color:#4F5973}
+[data-page="home"] .calc-row dd{margin:0;text-align:right;font-size:22px;font-weight:800;white-space:nowrap}
+[data-page="home"] .calc-row dd s{display:block;font-size:14px;font-weight:500;color:#65708A}
+[data-page="home"] .calc-total{border-top:1.5px solid #0E1635}
+[data-page="home"] .calc-total dd{color:#1E3AC8;font-size:26px}
+[data-page="home"] .calc-total .calc-op{background:#1E3AC8;color:#FFFFFF}
+[data-page="home"] .calc-get{margin:0;padding:12px 14px;border-radius:10px;background:#E3F9EF;color:#005236;font-size:15px;font-weight:700}
+/* Grades: three columns, one real listing each */
+[data-page="home"] .grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+[data-page="home"] .grade{border-top:1.5px solid #0E1635;padding-top:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+[data-page="home"] .grade h3{margin:0;font-size:21px;font-weight:800;line-height:1.25}
+[data-page="home"] .grade>p{margin:0;font-size:15px;color:#4F5973}
+[data-page="home"] .gex{margin-top:auto;display:flex;gap:14px;align-items:center;background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:12px;padding:10px;color:#0E1635;text-decoration:none}
+[data-page="home"] .gex:hover{border-color:#1E3AC8}
+[data-page="home"] .gex .pic{width:104px;height:78px;flex:none;border-radius:8px}
+/* 10 criteria panel + sample tem */
+[data-page="home"] .proof{display:flex;flex-wrap:wrap;gap:24px;align-items:stretch;margin-top:48px}
+[data-page="home"] .qc{flex:1 1 560px;min-width:0;background:#E9EEF5;border-radius:20px;overflow:hidden;display:flex;flex-wrap:wrap}
+[data-page="home"] .qc>.pic{flex:1 1 260px;min-height:220px}
+[data-page="home"] .qc>.pic>img{object-position:65% 50%}
+[data-page="home"] .qc-body{flex:1.5 1 320px;min-width:0;padding:26px 28px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+[data-page="home"] .qc-list{list-style:none;margin:4px 0 6px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;font-size:14px;font-weight:500;width:100%}
+[data-page="home"] .qc-list li{display:flex;gap:8px;align-items:flex-start}
+[data-page="home"] .qc-list svg{flex:none;margin-top:3px}
+[data-page="home"] .tem{flex:0 1 420px;min-width:0;background:#008053;border-radius:20px;padding:12px}
+@media (max-width:1100px){
+[data-page="home"] .svc{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-page="home"] .svc>li{border-bottom:1.5px solid #D9E0EA}
+[data-page="home"] .buy-steps{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+[data-page="home"] .sell-steps{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media (min-width:641px) and (max-width:1023px){
+}
+@media (max-width:900px){
+[data-page="home"] .hero-grid{grid-template-columns:minmax(0,1fr)!important}
+[data-page="home"] .grades{grid-template-columns:minmax(0,1fr)!important;gap:24px}
+[data-page="home"] .tem{flex:1 1 100%}
+}
+@media (max-width:640px){
+[data-page="home"] .hero-grid{padding-top:28px!important;gap:24px!important}
+[data-page="home"] .entry{min-height:44px;font-size:14px;padding-right:14px}
+[data-page="home"] .entry small{display:none}
+[data-page="home"] .entries{flex-wrap:wrap!important}
+[data-page="home"] .combo-tile{grid-template-columns:112px minmax(0,1fr)}
+[data-page="home"] .combo-tile .tile-body{padding:14px!important;gap:6px!important}
+[data-page="home"] .combo-tile .tile-extra{display:none}
+[data-page="home"] .facts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+[data-page="home"] .facts>li{border-right:0!important;padding:12px 0!important}
+[data-page="home"] .svc{grid-template-columns:minmax(0,1fr)}
+[data-page="home"] .svc>li{padding:14px 16px;border-right:0}
+[data-page="home"] .svc>li p{font-size:13px!important}
+[data-page="home"] .buy-steps{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+[data-page="home"] .sell-photo{display:none!important}
+[data-page="home"] .sell-band .steps{grid-template-columns:minmax(0,1fr)!important}
+[data-page="home"] .calc{padding:18px 16px}
+[data-page="home"] .calc-row dd{font-size:19px}
+[data-page="home"] .calc-total dd{font-size:22px}
+[data-page="home"] .grade{padding-top:16px}
+[data-page="home"] .grade .stamp-lg{font-size:22px;padding:4px 12px}
+[data-page="home"] .proof{margin-top:32px;gap:16px}
+[data-page="home"] .qc>.pic{flex-basis:100%;min-height:0;aspect-ratio:16/9}
+[data-page="home"] .qc-body{padding:18px 16px}
+[data-page="home"] .buy-box{padding:18px 16px!important;margin-top:28px!important}
+.rf[data-page="home"] blockquote{font-size:16px!important}
+}
+@media (prefers-reduced-motion: reduce){[data-page="home"] .combo-tile .go svg{transition:none}}

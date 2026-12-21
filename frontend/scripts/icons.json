@@ -1,0 +1,154 @@
+{
+  "style": "Bold line icons in the spirit of Phosphor Bold: every line is the same very thick solid black stroke, about 8 percent of the icon height, with rounded ends and rounded corners. No thin hairlines, no double outlines, no outlined strokes, no hatching. Keep each icon to roughly eight strokes with minimal interior detail so it stays readable when shrunk to 24 pixels. Friendly, geometric, a little playful. Pure white background, no shading, no gradients, no colour, no text, no letters, no numbers, no frames or boxes around the icons.",
+  "sheets": [
+    {
+      "id": "logo",
+      "grid": [
+        1,
+        1
+      ],
+      "aspect": "1:1",
+      "prompt": "A minimal logo mark for Pre-loved ReFit, a young Vietnamese company that restores used furniture. A chair in side view drawn with one thick continuous line of uniform weight: it rises from the back foot as a straight backrest, then curls forward at the top in a round hook that ends in a solid triangular arrowhead pointing down toward the seat, meaning a second life. The seat is one thick horizontal bar. Exactly two legs, straight and splayed slightly apart. Rounded line ends, large open gaps between every part so it stays readable at 16 pixels, a near-square footprint. Solid black on a pure white background. No text, no outline, no shading.",
+      "items": [
+        {
+          "name": "logo",
+          "prompt": "the mark"
+        }
+      ],
+      "dilate": 14
+    },
+    {
+      "id": "category",
+      "grid": [
+        3,
+        3
+      ],
+      "aspect": "1:1",
+      "prompt": "An icon set for a shop that sells restored furniture for rental rooms in Vietnam.",
+      "items": [
+        {
+          "name": "don",
+          "prompt": "a single studio room: one small bed with a pillow under a window"
+        },
+        {
+          "name": "doi",
+          "prompt": "a shared double room: two single beds side by side with a small nightstand between them"
+        },
+        {
+          "name": "chdv",
+          "prompt": "a serviced apartment building: a narrow four-storey building with small balconies and a front door"
+        },
+        {
+          "name": "tu",
+          "prompt": "a fabric wardrobe on a thin steel tube frame, its zip door rolled half open showing a hanger"
+        },
+        {
+          "name": "ban",
+          "prompt": "a modular study desk with a drawer block on one side and a slim desk lamp"
+        },
+        {
+          "name": "ghe",
+          "prompt": "a simple wooden chair with a slatted back"
+        },
+        {
+          "name": "ke",
+          "prompt": "a four-tier open shelf unit holding two books and a small potted plant"
+        },
+        {
+          "name": "kegiay",
+          "prompt": "a three-tier shoe rack holding two pairs of shoes"
+        },
+        {
+          "name": "guong",
+          "prompt": "a tall standing mirror on a small stand with a short shine mark on the glass"
+        }
+      ]
+    },
+    {
+      "id": "qc",
+      "grid": [
+        5,
+        2
+      ],
+      "aspect": "21:9",
+      "prompt": "An icon set for the ten inspection checks a furniture restorer runs on every piece.",
+      "items": [
+        {
+          "name": "qc-frame",
+          "prompt": "a table frame with a downward arrow on top showing it carries weight"
+        },
+        {
+          "name": "qc-termite",
+          "prompt": "a magnifying glass over a wooden plank with a few small dots"
+        },
+        {
+          "name": "qc-joint",
+          "prompt": "a screw and a bolt crossed"
+        },
+        {
+          "name": "qc-level",
+          "prompt": "a spirit level with a bubble lying on a flat surface"
+        },
+        {
+          "name": "qc-hinge",
+          "prompt": "a door hinge with a small key beside it"
+        },
+        {
+          "name": "qc-paint",
+          "prompt": "a paint roller"
+        },
+        {
+          "name": "qc-fabric",
+          "prompt": "a piece of fabric draped over a steel tube"
+        },
+        {
+          "name": "qc-mirror",
+          "prompt": "a rectangular mirror with one rounded protected corner"
+        },
+        {
+          "name": "qc-clean",
+          "prompt": "a spray bottle with three small sparkles"
+        },
+        {
+          "name": "qc-assembly",
+          "prompt": "an allen key next to a flat-pack box with a check mark"
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "grid": [
+        3,
+        2
+      ],
+      "aspect": "3:2",
+      "prompt": "An icon set for the promises of a shop that sells restored furniture.",
+      "items": [
+        {
+          "name": "svc-combo",
+          "prompt": "a matching room set: a desk, a chair and a shelf grouped together"
+        },
+        {
+          "name": "svc-inspect",
+          "prompt": "a clipboard with a checklist of three ticked lines"
+        },
+        {
+          "name": "svc-delivery",
+          "prompt": "a small delivery van with motion lines"
+        },
+        {
+          "name": "svc-warranty",
+          "prompt": "a shield with a check mark"
+        },
+        {
+          "name": "svc-buyback",
+          "prompt": "two curved arrows forming a circle around a small chair"
+        },
+        {
+          "name": "svc-passport",
+          "prompt": "a luggage-style tag on a string with a small QR code on it"
+        }
+      ]
+    }
+  ]
+}

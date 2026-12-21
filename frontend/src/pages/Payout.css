@@ -1,0 +1,135 @@
+/* From Payout.dc.html <helmet><style>, page-scoped rules. Chrome, .pic and .sr live in app.css. */
+[data-page="payout"] .card{background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px}
+[data-page="payout"] .crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;list-style:none;margin:0 0 14px;padding:0;font-size:14px;color:#4F5973}
+[data-page="payout"] .crumbs a{color:#1E3AC8;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;min-height:32px}
+[data-page="payout"] .crumbs a:hover{text-decoration:underline;text-underline-offset:4px}
+/* KPI tiles: one navy tile for the money ReFit is holding */
+[data-page="payout"] .kpi{background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+[data-page="payout"] .kpi-ic{width:40px;height:40px;border-radius:12px;background:#E9EEF5;color:#1E3AC8;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-bottom:6px}
+[data-page="payout"] .kpi-v{font-size:28px;font-weight:800;line-height:1.15;white-space:nowrap}
+[data-page="payout"] .kpi-l{font-size:14px;font-weight:700;color:#2D354C}
+[data-page="payout"] .kpi-n{font-size:13px;color:#4F5973}
+[data-page="payout"] .kpi-hold{background:#0E1635;border-color:#0E1635;color:#FFFFFF}
+[data-page="payout"] .kpi-hold .kpi-ic{background:#2CE69B;color:#0E1635}
+[data-page="payout"] .kpi-hold .kpi-l{color:#FFFFFF}
+[data-page="payout"] .kpi-hold .kpi-n{color:#D9E0EA}
+[data-page="payout"] .thumbs{display:flex;margin-top:4px}
+[data-page="payout"] .thumbs .pic{width:44px;height:44px;border-radius:10px;border:2px solid #FFFFFF;margin-right:-10px;box-shadow:0 0 0 1px #D9E0EA}
+/* Progress bars. On navy the track is #65708A (3.3:1 on navy) and the fill mint (10:1). */
+[data-page="payout"] .bar{height:8px;border-radius:999px;background:#E9EEF5;overflow:hidden}
+[data-page="payout"] .bar>span{display:block;height:100%;border-radius:inherit;background:#1E3AC8}
+[data-page="payout"] .kpi-hold .bar{background:#65708A}
+[data-page="payout"] .kpi-hold .bar>span{background:#2CE69B}
+/* Bank strip: phones only, right under the KPIs */
+[data-page="payout"] .bank-strip{display:none}
+/* Spotlight: the one payout ReFit is holding */
+[data-page="payout"] .spot{display:flex;flex-wrap:wrap;overflow:hidden;padding:0}
+[data-page="payout"] .spot>.pic{flex:1 1 220px;min-height:220px}
+[data-page="payout"] .spot-body{flex:2 1 400px;min-width:0;padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+[data-page="payout"] .spot-thumb{display:none}
+/* 3-node money track: done = jade check, now = cobalt ring, todo = grey */
+[data-page="payout"] .tl{list-style:none;margin:0;padding:0;display:flex}
+[data-page="payout"] .tl>li{position:relative;flex:1 1 0;min-width:0;padding:34px 10px 0 0;display:flex;flex-direction:column;gap:2px;font-size:14px}
+[data-page="payout"] .tl>li::after{content:"";position:absolute;top:11px;left:30px;right:6px;height:3px;border-radius:3px;background:#C3CEDF}
+[data-page="payout"] .tl>li:last-child::after{display:none}
+[data-page="payout"] .tl>li.done::after{background:#008053}
+[data-page="payout"] .tl-dot{position:absolute;top:0;left:0;width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#FFFFFF;border:2px solid #65708A;color:#FFFFFF;box-sizing:border-box}
+[data-page="payout"] .tl>li.done .tl-dot{background:#008053;border-color:#008053}
+[data-page="payout"] .tl>li.now .tl-dot{border:6px solid #1E3AC8}
+[data-page="payout"] .tl strong{font-size:14px;line-height:1.3}
+[data-page="payout"] .tl .num{font-size:13px;color:#4F5973}
+[data-page="payout"] .tl>li.now strong{color:#1E3AC8}
+[data-page="payout"] .tl-bar{margin-top:6px;max-width:150px}
+/* Fee split: what the buyer paid, cut into your money and the ReFit fee */
+[data-page="payout"] .split{display:flex;height:14px;border-radius:999px;overflow:hidden;gap:3px}
+[data-page="payout"] .split>span{display:block;height:100%}
+[data-page="payout"] .split-you{background:#1E3AC8;border-radius:999px 0 0 999px}
+[data-page="payout"] .split-fee{background:#65708A;border-radius:0 999px 999px 0}
+[data-page="payout"] .key{display:inline;font-size:13px;color:#2D354C}
+[data-page="payout"] .key>i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+[data-page="payout"] .key strong{white-space:nowrap}
+/* Tem reference: a quiet line, not a second card */
+[data-page="payout"] .tem-ref{border:1px solid #D9E0EA;border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+[data-page="payout"] .tem-ic{width:40px;height:40px;border-radius:10px;background:#E3F9EF;color:#006B46;display:flex;align-items:center;justify-content:center;flex:none}
+/* Payout rows */
+.rf[data-page="payout"] div.wrap-chips{flex-wrap:wrap!important;overflow:visible}
+[data-page="payout"] .prow{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+[data-page="payout"] .prow-top{display:flex;gap:16px;align-items:flex-start}
+[data-page="payout"] .prow-top>.pic{width:104px;flex:none;aspect-ratio:4/3;border-radius:10px}
+[data-page="payout"] .prow-sum{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;text-align:right}
+[data-page="payout"] .prow-dl{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;padding:12px 0 0;border-top:1px solid #E9EEF5;font-size:14px}
+[data-page="payout"] .prow-dl dt{color:#4F5973;font-size:13px}
+[data-page="payout"] .prow-dl dd{margin:0;font-weight:700}
+[data-page="payout"] .toggle{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;border:0;background:none;color:#1E3AC8;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+[data-page="payout"] .toggle:hover{text-decoration:underline;text-underline-offset:4px}
+[data-page="payout"] .toggle svg{transition:transform .18s ease}
+[data-page="payout"] .toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+[data-page="payout"] .detail{border-top:1.5px solid #E9EEF5;padding-top:14px;display:flex;flex-wrap:wrap;gap:16px 28px}
+[data-page="payout"] .lines{margin:0;display:flex;flex-direction:column;font-size:14px}
+[data-page="payout"] .lines>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #E9EEF5}
+[data-page="payout"] .lines dt{min-width:0}
+[data-page="payout"] .lines dt small{display:block;font-size:12px;color:#4F5973}
+[data-page="payout"] .lines dd{margin:0;font-weight:700;white-space:nowrap}
+[data-page="payout"] .lines>div.tot{border-bottom:0;border-top:1.5px solid #0E1635;font-weight:800;font-size:15px}
+[data-page="payout"] .lines>div.tot dd{color:#006B46;font-weight:800}
+[data-page="payout"] .info{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#2D354C}
+[data-page="payout"] .info li{display:flex;gap:8px;align-items:flex-start}
+[data-page="payout"] .info svg{flex:none;margin-top:3px;color:#1E3AC8}
+/* Empty states */
+[data-page="payout"] .empty{background:#E9EEF5;border-radius:20px;padding:32px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+[data-page="payout"] .empty-art{width:88px;height:88px;border-radius:24px;background:#FFFFFF;color:#1E3AC8;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+/* Bank card */
+[data-page="payout"] .bank{background:#0E1635;color:#FFFFFF;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+[data-page="payout"] .bank dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+[data-page="payout"] .bank dt{font-size:13px;color:#C3CEDF}
+[data-page="payout"] .bank dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
+[data-page="payout"] .ok{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#2CE69B;color:#0E1635;font-size:12px;font-weight:800;white-space:nowrap}
+[data-page="payout"] #b-name::placeholder{text-transform:none}
+[data-page="payout"] .note-ok{margin:0;padding:12px 14px;border-radius:10px;background:#E3F9EF;color:#005236;font-size:14px;font-weight:700}
+/* Forecast list */
+[data-page="payout"] .fc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+[data-page="payout"] .fc>li{background:#FFFFFF;border-radius:14px;padding:12px;display:flex;gap:12px;align-items:flex-start}
+[data-page="payout"] .fc .pic{width:64px;height:48px;flex:none;border-radius:8px}
+/* How ReFit pays (aside panel; folds on phones) */
+[data-page="payout"] .how-toggle{display:none}
+[data-page="payout"] .vsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+[data-page="payout"] .vsteps>li{position:relative;padding:0 0 16px 48px;min-width:0}
+[data-page="payout"] .vsteps>li::before{content:"";position:absolute;left:15px;top:36px;bottom:2px;width:3px;border-radius:3px;background:#C3CEDF}
+[data-page="payout"] .vsteps>li:last-child{padding-bottom:0}
+[data-page="payout"] .vsteps>li:last-child::before{display:none}
+[data-page="payout"] .vs-ic{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:10px;background:#1E3AC8;color:#FFFFFF;display:flex;align-items:center;justify-content:center}
+[data-page="payout"] .vsteps h3{margin:0 0 2px;font-size:15px;font-weight:800;line-height:1.35;padding-top:5px}
+[data-page="payout"] .vsteps p{margin:0;font-size:14px;color:#2D354C}
+@media (max-width:1100px){
+[data-page="payout"] .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media (max-width:900px){
+[data-page="payout"] .prow-dl{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+[data-page="payout"] .bank-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:12px;padding:12px 14px;background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:14px}
+[data-page="payout"] .bank-strip .btn{flex:1 1 auto;min-height:44px}
+[data-page="payout"] .acct-quiet{display:none!important}
+}
+@media (max-width:640px){
+.rf[data-page="payout"] h1[style]{font-size:32px!important}
+[data-page="payout"] .po-csv{align-self:flex-start;min-height:44px;padding:0 2px;border:0;background:none;color:#1E3AC8;text-decoration:underline;text-underline-offset:4px}
+[data-page="payout"] .kpis{gap:10px!important}
+[data-page="payout"] .kpi{padding:14px}
+[data-page="payout"] .kpi-ic{width:34px;height:34px;margin-bottom:2px}
+[data-page="payout"] .kpi-v{font-size:20px}
+[data-page="payout"] .kpi-l{font-size:13px}
+[data-page="payout"] .kpi-n{font-size:12px}
+[data-page="payout"] .spot>.pic{display:none}
+[data-page="payout"] .spot-thumb{display:block;width:72px;aspect-ratio:4/3;border-radius:10px;flex:none}
+[data-page="payout"] .spot-body{padding:16px;gap:16px}
+[data-page="payout"] .spot-amt{text-align:left!important;width:100%}
+[data-page="payout"] .tl{flex-direction:column}
+[data-page="payout"] .tl>li{padding:2px 0 14px 38px}
+[data-page="payout"] .tl>li::after{top:28px;bottom:2px;left:11px;right:auto;width:3px;height:auto}
+[data-page="payout"] .tl>li:last-child{padding-bottom:0}
+[data-page="payout"] .prow{padding:14px}
+[data-page="payout"] .prow-top{flex-wrap:wrap;gap:12px}
+[data-page="payout"] .prow-top>.pic{width:72px}
+[data-page="payout"] .prow-sum{margin-left:0;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 12px;width:100%}
+[data-page="payout"] .how-toggle{display:inline-flex}
+[data-page="payout"] .how.how-closed .how-body{display:none!important}
+}

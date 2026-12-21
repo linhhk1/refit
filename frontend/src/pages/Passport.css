@@ -1,0 +1,158 @@
+/* Tem kiểm định QR page (final design Passport.dc.html). Scoped by StoreLayout data-page; .pic lives in app.css. */
+[data-page="passport"] .pp-slot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;background:#E9EEF5;border:1.5px dashed #C3CEDF;border-radius:inherit;color:#2D354C;font-size:13px;font-weight:700;text-align:center;line-height:1.3}
+[data-page="passport"] .sec{max-width:1280px;margin:0 auto;padding:0 24px}
+[data-page="passport"] .card{background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px;padding:24px;min-width:0}
+/* Hero: lookup card + scan photo */
+[data-page="passport"] .pp-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding:44px 24px 48px}
+/* Found state: the lookup shrinks to a slim bar so the tem and the return action lead */
+[data-page="passport"] .pp-hero.slim{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 24px}
+[data-page="passport"] .pp-hero.slim .pp-look{max-width:640px}
+[data-page="passport"] .pp-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+[data-page="passport"] .pp-look{background:#FFFFFF;color:#0E1635;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+[data-page="passport"] .pp-go{white-space:nowrap;flex:none}
+[data-page="passport"] .pp-samples{display:flex;flex-wrap:wrap;gap:8px}
+[data-page="passport"] .pp-sample{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:5px 14px 5px 5px;border-radius:12px;border:1.5px solid #D9E0EA;background:#FFFFFF;color:#0E1635;font:inherit;text-align:left;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
+[data-page="passport"] .pp-sample:hover{border-color:#1E3AC8}
+[data-page="passport"] .pp-sample[aria-pressed="true"]{border-color:#1E3AC8;background:#E9EEF5}
+[data-page="passport"] .pp-sample:focus-visible{outline:3px solid #0E1635;outline-offset:2px}
+/* Gallery */
+[data-page="passport"] .pp-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+[data-page="passport"] .pp-thumb{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:#2D354C;text-align:left;cursor:pointer;min-width:0}
+[data-page="passport"] .pp-thumb .pic{border-radius:10px;outline:2px solid transparent;outline-offset:2px}
+[data-page="passport"] .pp-thumb[aria-pressed="true"]{color:#1E3AC8}
+[data-page="passport"] .pp-thumb[aria-pressed="true"] .pic{outline-color:#1E3AC8}
+[data-page="passport"] .pp-thumb:focus-visible{outline:3px solid #0E1635;outline-offset:4px;border-radius:10px}
+[data-page="passport"] .pp-thumb .pp-slot{font-size:11px;font-weight:700}
+/* Tem card */
+[data-page="passport"] .tem{min-width:0;background:#008053;border-radius:20px;padding:12px}
+/* Journey tracker */
+[data-page="passport"] .trk{list-style:none;margin:0;padding:0;display:grid;gap:0}
+[data-page="passport"] .trk>li{position:relative;display:flex;flex-direction:column;gap:2px;padding:46px 14px 0 0;min-width:0}
+[data-page="passport"] .trk>li::before{content:"";position:absolute;top:15px;left:36px;right:4px;height:3px;border-radius:3px;background:#D9E0EA}
+[data-page="passport"] .trk>li.done::before{background:#008053}
+[data-page="passport"] .trk>li:last-child::before{display:none}
+[data-page="passport"] .trk strong{font-size:15px;line-height:1.3}
+[data-page="passport"] .trk span.when{font-size:13px;color:#4F5973}
+[data-page="passport"] .trk>li.current span.when{color:#1E3AC8;font-weight:700}
+[data-page="passport"] .trk>li.todo strong{color:#4F5973;font-weight:700}
+[data-page="passport"] .trk-dot{position:absolute;top:0;left:0;width:32px;height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;box-sizing:border-box}
+[data-page="passport"] .trk-dot.done{background:#008053;color:#FFFFFF}
+[data-page="passport"] .trk-dot.current{background:#FFFFFF;border:3px solid #1E3AC8;color:#1E3AC8;box-shadow:0 0 0 4px #D6E2FC}
+[data-page="passport"] .trk-dot.todo{background:#F2F4F3;border:1.5px solid #C3CEDF;color:#4F5973}
+/* Checklist */
+[data-page="passport"] .ck-bar{display:flex;gap:3px;height:12px;border-radius:999px;overflow:hidden;margin:12px 0 10px}
+[data-page="passport"] .ck-bar>span{display:block;height:100%}
+[data-page="passport"] .ck-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#2D354C;margin:0 0 16px}
+[data-page="passport"] .ck-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+[data-page="passport"] .ck-grid{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+[data-page="passport"] .ck{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#FAFBFA;border:1px solid #E9EEF5;min-width:0}
+[data-page="passport"] .ck.def{background:#E9EEF5;border-color:#C6D5FA}
+[data-page="passport"] .ck-ic{width:28px;height:28px;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center}
+[data-page="passport"] .ck-ic.pass{background:#E3F9EF;color:#006B46}
+[data-page="passport"] .ck-ic.def{background:#1E3AC8;color:#FFFFFF}
+[data-page="passport"] .ck-ic.na{background:#F2F4F3;color:#65708A}
+[data-page="passport"] .ck-name{flex:1 1 auto;min-width:0;font-size:14px;font-weight:700;line-height:1.3}
+[data-page="passport"] .ck-st{flex:none;font-size:12px;font-weight:700;white-space:nowrap}
+/* Grade scale */
+[data-page="passport"] .gscale{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+[data-page="passport"] .gscale>li{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px;border-radius:12px;border:1.5px solid #D9E0EA;font-size:13px;color:#4F5973;line-height:1.35;min-width:0}
+[data-page="passport"] .gscale>li.on{border-color:#1E3AC8;background:#E9EEF5;color:#0E1635;font-weight:700}
+/* Return window */
+[data-page="passport"] .win{background:#006B46;color:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}
+[data-page="passport"] .win-days{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+[data-page="passport"] .win-days>li{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#E3F9EF;text-align:center;min-width:0}
+[data-page="passport"] .win-days>li>i{display:block;height:12px;border-radius:999px;background:rgba(255,255,255,.55)}
+[data-page="passport"] .win-days>li.today>i{background:#2CE69B}
+[data-page="passport"] .win-days>li.today{color:#FFFFFF;font-weight:800}
+[data-page="passport"] .win.closed{background:#E9EEF5;color:#0E1635}
+[data-page="passport"] .win-badge{align-self:flex-start;background:#FFFFFF;color:#006B46}
+[data-page="passport"] .win.closed .win-badge{color:#2D354C}
+[data-page="passport"] .cover{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+[data-page="passport"] .cover li{display:flex;gap:8px;align-items:flex-start}
+[data-page="passport"] .cover svg{flex:none;margin-top:3px}
+/* Return form */
+[data-page="passport"] .iss-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+/* Issue type: real radios in a fieldset, drawn as icon tiles with a visible check */
+[data-page="passport"] .iss{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:92px;padding:12px 36px 12px 12px;border-radius:12px;border:1.5px solid #C3CEDF;background:#FFFFFF;color:#0E1635;font-size:14px;font-weight:700;line-height:1.3;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
+[data-page="passport"] .iss:hover{border-color:#0E1635}
+[data-page="passport"] .iss>input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+[data-page="passport"] .iss:has(input:focus-visible){outline:3px solid #0E1635;outline-offset:2px}
+[data-page="passport"] .iss.on{border-color:#1E3AC8;background:#E9EEF5;box-shadow:inset 0 0 0 1px #1E3AC8}
+[data-page="passport"] .iss-ic{width:34px;height:34px;border-radius:10px;background:#E9EEF5;color:#1E3AC8;display:flex;align-items:center;justify-content:center;flex:none}
+[data-page="passport"] .iss.on .iss-ic{background:#1E3AC8;color:#FFFFFF}
+[data-page="passport"] .iss-mark{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:999px;border:1.5px solid #65708A;background:#FFFFFF;display:flex;align-items:center;justify-content:center;color:#FFFFFF}
+[data-page="passport"] .iss.on .iss-mark{background:#1E3AC8;border-color:#1E3AC8}
+/* Mobile-only fold toggles (checklist tiles, covered / not covered) */
+[data-page="passport"] .m-fold-btn{display:none}
+[data-page="passport"] .drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;padding:16px;border:2px dashed #C3CEDF;border-radius:14px;background:#FAFBFA;text-align:center;cursor:pointer;color:#2D354C;font-size:13px}
+[data-page="passport"] .drop:hover{border-color:#1E3AC8}
+[data-page="passport"] .drop:focus-within{outline:3px solid #0E1635;outline-offset:2px}
+[data-page="passport"] .media{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+[data-page="passport"] .media>div{position:relative;width:92px;height:92px;border-radius:12px;overflow:hidden;background:#E9EEF5}
+[data-page="passport"] .media img{width:100%;height:100%;object-fit:cover;display:block}
+[data-page="passport"] .media-x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:999px;border:0;background:#0E1635;color:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center}
+[data-page="passport"] .media-x:focus-visible{outline:3px solid #2CE69B;outline-offset:1px}
+[data-page="passport"] .res-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* Success steps */
+[data-page="passport"] .vsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+[data-page="passport"] .vsteps>li{position:relative;padding:0 0 16px 44px;min-height:32px}
+[data-page="passport"] .vsteps>li::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:3px;background:#D9E0EA}
+[data-page="passport"] .vsteps>li.done::before{background:#008053}
+[data-page="passport"] .vsteps>li:last-child{padding-bottom:0}
+[data-page="passport"] .vsteps>li:last-child::before{display:none}
+[data-page="passport"] .vsteps strong{display:block;font-size:15px;line-height:1.3;padding-top:5px}
+[data-page="passport"] .vsteps span.when{font-size:13px;color:#4F5973}
+/* Explainer cards in the empty state */
+[data-page="passport"] .ex-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+[data-page="passport"] .ex{background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+[data-page="passport"] .ex-n{position:absolute;left:12px;top:12px;width:34px;height:34px;border-radius:999px;background:#0E1635;color:#2CE69B;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+[data-page="passport"] .smp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+[data-page="passport"] .smp{display:grid;grid-template-columns:200px minmax(0,1fr);background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px;overflow:hidden;min-width:0}
+@media (max-width:1100px){
+[data-page="passport"] .smp-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media (max-width:900px){
+[data-page="passport"] .pp-hero{grid-template-columns:minmax(0,1fr)!important;gap:24px!important}
+[data-page="passport"] .pp-hero.slim{gap:12px!important}
+[data-page="passport"] .pp-hero-pic{display:none!important}
+/* Phone and tablet order: tem first, then photos, then the share card */
+[data-page="passport"] .pp-side{display:contents!important}
+[data-page="passport"] .pp-side>.tem{flex:1 1 100%;order:-1}
+[data-page="passport"] .pp-side>.share{flex:1 1 100%;order:1}
+[data-page="passport"] .ex-grid{grid-template-columns:minmax(0,1fr)!important}
+[data-page="passport"] .trk{grid-template-columns:minmax(0,1fr)!important}
+[data-page="passport"] .trk>li{padding:0 0 18px 48px;min-height:32px}
+[data-page="passport"] .trk>li:last-child{padding-bottom:0}
+[data-page="passport"] .trk>li::before{top:34px;bottom:2px;left:15px;right:auto;width:3px;height:auto}
+[data-page="passport"] .trk strong{padding-top:5px}
+}
+@media (max-width:640px){
+[data-page="passport"] .pp-hero{padding:28px 16px}
+[data-page="passport"] .pp-hero.slim{padding:12px 16px}
+[data-page="passport"] .sec{padding:0 16px}
+[data-page="passport"] .it-sec{padding-top:20px!important}
+[data-page="passport"] .it-meta{display:none!important}
+[data-page="passport"] .pp-thumbs{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+[data-page="passport"] .pp-thumbs>.pp-thumb{flex:0 0 42%}
+[data-page="passport"] .m-fold-btn{display:inline-flex;width:100%;margin-top:4px}
+[data-page="passport"] .m-shut{display:none!important}
+[data-page="passport"] .card{padding:18px 16px}
+[data-page="passport"] .pp-look{padding:16px}
+[data-page="passport"] .pp-look-row{flex-direction:column}
+[data-page="passport"] .pp-look-row .btn{width:100%}
+[data-page="passport"] .pp-sample{flex:1 1 100%}
+[data-page="passport"] .ck-grid{grid-template-columns:minmax(0,1fr)!important}
+[data-page="passport"] .gscale{grid-template-columns:minmax(0,1fr)!important}
+[data-page="passport"] .gscale>li{flex-direction:row;align-items:center}
+[data-page="passport"] .iss-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+[data-page="passport"] .res-grid{grid-template-columns:minmax(0,1fr)!important}
+[data-page="passport"] .win{padding:18px 16px}
+[data-page="passport"] .smp{grid-template-columns:112px minmax(0,1fr)}
+[data-page="passport"] .smp-body{padding:14px!important}
+[data-page="passport"] .share{padding:18px 16px!important}
+}
+[data-page="passport"] .drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+[data-page="passport"] .pp-sample img{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:#F3ECE1}
+[data-page="passport"] .smp .pic{min-height:170px}
+@media (max-width:640px){[data-page="passport"] .smp .pic{min-height:150px}}
+@media (prefers-reduced-motion: reduce){[data-page="passport"] .rise{animation:none}}

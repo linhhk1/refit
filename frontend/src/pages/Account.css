@@ -1,0 +1,137 @@
+/* Account page, from Account.dc.html <helmet><style>. Shared .sr and .pic live in app.css. */
+/* Layout: one task column, a quiet help column beside it on desktop. */
+[data-page="account"] .acc-wrap{max-width:1280px;margin:0 auto;padding:48px 24px 72px}
+[data-page="account"] .acc-cols{display:flex;flex-wrap:wrap;gap:32px 48px;align-items:flex-start;margin-top:32px}
+[data-page="account"] .acc-main{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:24px}
+[data-page="account"] .acc-side{flex:1 1 300px;max-width:380px;min-width:0;display:flex;flex-direction:column;gap:16px}
+[data-page="account"] .acc-tabs{display:inline-flex;background:#E9EEF5}
+[data-page="account"] .card{background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px;padding:24px}
+[data-page="account"] .panel{background:#E9EEF5;border-radius:20px;padding:22px}
+[data-page="account"] .eyebrow{margin:0 0 6px;font-size:14px;font-weight:800;color:#1E3AC8}
+[data-page="account"] .muted{color:#4F5973}
+[data-page="account"] .row-between{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-start;justify-content:space-between}
+/* Order cards */
+[data-page="account"] .ord-top{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+[data-page="account"] .eta{font-size:24px;font-weight:800;line-height:1.2;margin:4px 0 0}
+[data-page="account"] .items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+[data-page="account"] .items>li{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid #E9EEF5}
+[data-page="account"] .items>li:first-child{border-top:0;padding-top:4px}
+[data-page="account"] .thumb{width:64px;height:64px;border-radius:10px;flex:none}
+/* Disclosure: secondary detail folds away */
+[data-page="account"] details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;color:#1E3AC8}
+[data-page="account"] details.fold>summary::-webkit-details-marker{display:none}
+[data-page="account"] details.fold>summary svg{transition:transform .18s ease;flex:none}
+[data-page="account"] details.fold[open]>summary svg{transform:rotate(180deg)}
+/* Tracker */
+[data-page="account"] .prog{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+[data-page="account"] .prog-step{display:flex;flex-direction:column;gap:8px;min-width:0;font-size:14px;line-height:1.35}
+[data-page="account"] .prog-bar{height:4px;border-radius:2px;background:#D9E0EA}
+[data-page="account"] .is-done .prog-bar,[data-page="account"] .is-current .prog-bar{background:#1E3AC8}
+[data-page="account"] .prog-label{font-weight:700;color:#0E1635}
+[data-page="account"] .is-todo .prog-label{font-weight:500;color:#4F5973}
+[data-page="account"] .prog-when{display:block;font-size:13px;color:#4F5973}
+[data-page="account"] .is-current .prog-when{color:#1E3AC8;font-weight:700}
+/* Return form */
+[data-page="account"] .rform{border-top:1.5px solid #D9E0EA;margin-top:4px;padding-top:24px;display:flex;flex-direction:column;gap:24px}
+[data-page="account"] .rform fieldset{border:0;margin:0;padding:0;min-width:0}
+[data-page="account"] .rform legend,[data-page="account"] .q{display:flex;align-items:center;gap:10px;padding:0;margin:0 0 10px;font-size:16px;font-weight:800;color:#0E1635}
+[data-page="account"] .q-n{width:26px;height:26px;flex:none;border-radius:999px;background:#1E3AC8;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+[data-page="account"] .opt{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1.5px solid #D9E0EA;border-radius:12px;background:#FFFFFF;cursor:pointer;min-height:44px}
+[data-page="account"] .opt:has(input:checked){border-color:#1E3AC8;background:#F3F6FE}
+[data-page="account"] .opt:has(input:disabled){cursor:not-allowed;background:#FAFBFA}
+[data-page="account"] .opt input{width:20px;height:20px;margin:0;flex:none;accent-color:#1E3AC8}
+[data-page="account"] .chips{display:flex;flex-wrap:wrap!important;gap:8px;overflow:visible}
+[data-page="account"] .upl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+[data-page="account"] .upl input:focus-visible+label{outline:3px solid #0E1635;outline-offset:2px}
+[data-page="account"] .files{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+[data-page="account"] .files>li{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:999px;background:#E9EEF5;font-size:14px}
+[data-page="account"] .files button{width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:#0E1635;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+[data-page="account"] .err{margin:6px 0 0;font-size:14px;font-weight:700;color:#B91C2E}
+[data-page="account"] .field[aria-invalid="true"]{border-color:#B91C2E}
+[data-page="account"] textarea.field{min-height:96px}
+[data-page="account"] .done-box{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:14px;background:#E3F9EF;color:#005236}
+/* Returns */
+[data-page="account"] .rcard{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;align-items:start}
+[data-page="account"] .rsteps{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 0;font-size:13px}
+[data-page="account"] .rsteps>li{display:inline-flex;align-items:center;gap:6px;color:#4F5973}
+[data-page="account"] .rsteps>li+li::before{content:"";width:22px;height:2px;background:#C3CEDF;margin:0 8px}
+[data-page="account"] .rsteps .on{color:#0E1635;font-weight:700}
+[data-page="account"] .dot{width:10px;height:10px;border-radius:999px;border:2px solid #65708A;flex:none}
+[data-page="account"] .on .dot{background:#1E3AC8;border-color:#1E3AC8}
+/* Profile */
+[data-page="account"] .pf-dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
+[data-page="account"] .pf-dl dt{font-size:13px;color:#4F5973}
+[data-page="account"] .pf-dl dd{margin:2px 0 0;font-weight:700;overflow-wrap:anywhere}
+[data-page="account"] .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+[data-page="account"] .hint{margin:6px 0 0;font-size:13px;color:#4F5973}
+/* Return window: one segment per day, labelled by date */
+[data-page="account"] .rw{background:#E3F9EF;border-radius:14px;padding:14px 16px;color:#005236}
+[data-page="account"] .rw-days{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+[data-page="account"] .rw-days>li{display:flex;flex-direction:column;gap:5px;font-size:12px;text-align:center;min-width:0}
+[data-page="account"] .rw-seg{height:10px;border-radius:999px;background:#FFFFFF;border:1.5px solid #7FD4AE}
+[data-page="account"] .rw-days>li.is-today .rw-seg{background:#006B46;border-color:#006B46}
+[data-page="account"] .rw-days>li.is-today{font-weight:800}
+/* RF2426 body: items beside the receipt */
+[data-page="account"] .o2-body{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-start}
+[data-page="account"] .o2-body>.items{flex:1 1 380px;min-width:0}
+[data-page="account"] .item-acts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+[data-page="account"] .lnk{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#1E3AC8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+[data-page="account"] .lnk:hover{color:#0E1635}
+/* Receipt: the money drawn as a sum */
+[data-page="account"] .rcpt{flex:0 1 340px;min-width:0;background:#FAFBFA;border:1.5px solid #D9E0EA;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+[data-page="account"] .rcpt dl{margin:0;display:flex;flex-direction:column}
+[data-page="account"] .rcpt-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #E9EEF5}
+[data-page="account"] .rcpt-row:first-child{border-top:0;padding-top:2px}
+[data-page="account"] .rcpt-op{width:22px;height:22px;flex:none;border-radius:999px;background:#E9EEF5;color:#1E3AC8;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;line-height:1}
+[data-page="account"] .rcpt-row dt{flex:1 1 auto;min-width:0;font-size:14px;font-weight:700}
+[data-page="account"] .rcpt-row dt small{display:block;font-size:12.5px;font-weight:500;color:#4F5973}
+[data-page="account"] .rcpt-row dd{margin:0;text-align:right;font-size:16px;font-weight:800;white-space:nowrap}
+[data-page="account"] .rcpt-total{border-top:1.5px solid #0E1635!important}
+[data-page="account"] .rcpt-total .rcpt-op{background:#1E3AC8;color:#FFFFFF}
+[data-page="account"] .rcpt-total dd{font-size:22px;color:#1E3AC8}
+[data-page="account"] .rcpt-pay{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#E9EEF5;font-size:14px;font-weight:700}
+[data-page="account"] .escrow{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13px;color:#4F5973}
+[data-page="account"] .escrow svg{flex:none;margin-top:2px;color:#006B46}
+/* Return outcome blocks */
+[data-page="account"] .out{margin-top:14px;border-radius:12px;padding:12px 14px;font-size:15px}
+[data-page="account"] .out-wait{background:#E6F6FD;color:#0E1635}
+[data-page="account"] .out-done{background:#E3F9EF;color:#005236;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+[data-page="account"] .out-amt{font-size:26px;font-weight:800;line-height:1.1;white-space:nowrap}
+/* Empty states */
+[data-page="account"] .empty{display:flex;flex-wrap:wrap;gap:24px;align-items:center;background:#FFFFFF;border:1.5px solid #D9E0EA;border-radius:16px;padding:24px}
+[data-page="account"] .empty-txt{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+[data-page="account"] .empty-pics{flex:1 1 320px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+[data-page="account"] .empty-pics a{display:flex;flex-direction:column;gap:8px;color:#0E1635;text-decoration:none;font-weight:700;font-size:15px}
+[data-page="account"] .empty-pics .pic{aspect-ratio:4/3;border-radius:12px}
+[data-page="account"] .done-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#E3F9EF;color:#005236;font-size:15px;font-weight:700}
+@media (max-width:900px){
+[data-page="account"] .acc-side{max-width:none}
+}
+@media (max-width:640px){
+[data-page="account"] .acc-wrap{padding:28px 16px 56px}
+[data-page="account"] .acc-cols{margin-top:20px}
+[data-page="account"] .card{padding:16px}
+[data-page="account"] .panel{padding:18px}
+[data-page="account"] .acc-tabs{display:flex}
+[data-page="account"] .ord-top{grid-template-columns:76px minmax(0,1fr);gap:12px}
+[data-page="account"] .eta{font-size:20px}
+[data-page="account"] .ord-top>.pic{aspect-ratio:1/1!important;border-radius:10px!important;grid-column:1;grid-row:1 / span 2}
+[data-page="account"] .o1-txt{display:contents!important}
+[data-page="account"] .o1-head{grid-column:2;grid-row:1}
+[data-page="account"] .o1-name{grid-column:2;grid-row:2;align-self:start}
+[data-page="account"] .o1-txt>*:not(.o1-head):not(.o1-name){grid-column:1 / -1}
+[data-page="account"] .o1-eta{margin:0!important}
+[data-page="account"] .ord-head{flex-direction:column;align-items:flex-start!important;gap:6px!important}
+[data-page="account"] .rcpt{flex:1 1 100%}
+[data-page="account"] .rw-days{gap:4px}
+[data-page="account"] .rw-days>li{font-size:11px}
+[data-page="account"] .empty{padding:16px;gap:16px}
+[data-page="account"] .prog{display:flex;flex-direction:column;gap:12px;border-left:2px solid #D9E0EA;margin-left:7px;padding-left:16px}
+[data-page="account"] .prog-bar{display:none}
+[data-page="account"] .prog-step{position:relative;flex-direction:row;flex-wrap:wrap;gap:2px 10px}
+[data-page="account"] .prog-step::before{content:"";position:absolute;left:-24px;top:4px;width:10px;height:10px;border-radius:999px;background:#FFFFFF;border:2px solid #65708A}
+[data-page="account"] .is-done::before,[data-page="account"] .is-current::before{background:#1E3AC8!important;border-color:#1E3AC8!important}
+[data-page="account"] .prog-when{display:inline}
+[data-page="account"] .rcard{grid-template-columns:72px minmax(0,1fr);gap:14px}
+[data-page="account"] .pf-dl,[data-page="account"] .grid2{grid-template-columns:minmax(0,1fr)}
+}

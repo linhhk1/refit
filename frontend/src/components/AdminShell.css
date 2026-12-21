@@ -1,0 +1,17 @@
+/* The staff shell (Admin.dc.html <helmet><style>), scoped to [data-shell="admin"] so every staff page shares it. */
+[data-shell="admin"] .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Demo staff switcher in the top bar. */
+[data-shell="admin"] .staff-sel{appearance:none;min-height:40px;padding:6px 34px 6px 12px;border-radius:8px;border:1.5px solid rgba(255,255,255,.4);background:#0E1635 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;color:#FFFFFF;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+[data-shell="admin"] .staff-sel:focus-visible{outline:3px solid #FFFFFF;outline-offset:2px}
+/* Compact form controls inside tables. */
+[data-shell="admin"] .t select.field{min-height:38px;padding:6px 34px 6px 10px;font-size:14px}
+[data-shell="admin"] .t input.field{min-height:38px;padding:6px 10px;font-size:14px}
+/* Admin is a work tool: one quiet line instead of the storefront footer. */
+[data-shell="admin"] .admin-foot{border-top:1px solid #D9E0EA;background:#F2F4F3;color:#4F5973;font-size:13px}
+[data-shell="admin"] .admin-foot-in{max-width:1360px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+[data-shell="admin"] .admin-foot a{color:#0E1635;font-weight:700;display:inline-flex;align-items:center;min-height:32px;text-underline-offset:3px}
+[data-shell="admin"] .admin-foot a:hover{color:#1E3AC8}
+@media (max-width:640px){
+[data-shell="admin"] main{padding:16px 16px 48px!important}
+[data-shell="admin"] .hdr-staff{display:none!important}
+}

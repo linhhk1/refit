@@ -1,0 +1,106 @@
+/* Cart page, from Cart.dc.html <helmet><style>. Shared .sr and .pic live in app.css. */
+.rf[data-page="cart"] a{color:inherit}
+.rf[data-page="cart"] a.btn-ink{color:#FFFFFF}
+.rf[data-page="cart"] .nw{white-space:nowrap}
+.rf[data-page="cart"] .shop-link{color:#1E3AC8;text-decoration:underline;text-underline-offset:3px}
+.rf[data-page="cart"] .shop-link:hover{color:#162CA1}
+[data-page="cart"] fieldset{border:0;margin:0;padding:0;min-width:0}
+[data-page="cart"] legend{padding:0}
+[data-page="cart"] .cl-name:hover{color:#1E3AC8;text-decoration:underline;text-underline-offset:3px}
+/* One grade badge size for every cart line. */
+[data-page="cart"] .stamp.g-sm{font-size:11px;padding:1px 7px;margin:4px 3px 3px}
+/* Numbered steps: the number turns into a check once this step and every step before it are complete. */
+[data-page="cart"] .step-h{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+[data-page="cart"] .step-h h2{margin:0;font-size:22px;line-height:1.25;font-weight:800}
+[data-page="cart"] .step-n{width:32px;height:32px;border-radius:999px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:#E9EEF5;color:#1E3AC8}
+[data-page="cart"] .step-n[data-state="done"]{background:#E3F9EF;color:#006B46}
+[data-page="cart"] .step-n[data-state="bad"]{background:#FDE2E6;color:#B91C2E}
+[data-page="cart"] .step-sub{font-size:15px;font-weight:500;color:#4F5973}
+/* Sold alert: the sold item is named and removed here, not listed with the items you can buy. */
+[data-page="cart"] .sold-alert{border:1.5px solid #B91C2E;border-radius:16px;background:#FFFFFF;padding:16px 20px;display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+[data-page="cart"] .sold-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:#FFF7F8;border-radius:12px;padding:10px 12px}
+[data-page="cart"] .sold-row .pic{width:64px;height:48px;border-radius:8px;flex:none}
+[data-page="cart"] .sold-row .pic>img{filter:grayscale(1);opacity:.7}
+[data-page="cart"] .tag-sold{display:inline-flex;align-items:center;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#FFFFFF;background:#B91C2E}
+/* Combo "Xem 4 món" toggle */
+[data-page="cart"] .combo-tog{appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#1E3AC8;cursor:pointer}
+[data-page="cart"] .combo-tog:hover>span{text-decoration:underline;text-underline-offset:3px}
+[data-page="cart"] .combo-tog svg{transition:transform .18s ease}
+[data-page="cart"] .combo-tog[aria-expanded="true"] svg{transform:rotate(180deg)}
+[data-page="cart"] .sub-list>li:last-child{border-bottom:0!important}
+/* Defect close-up and tem link on a single item. */
+[data-page="cart"] .defect{display:flex;gap:12px;align-items:center;background:#F3ECE1;border-radius:10px;padding:8px;margin-top:2px;max-width:440px}
+[data-page="cart"] .defect .pic{width:56px;height:56px;border-radius:8px;flex:none}
+[data-page="cart"] .temlink{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#006B46;text-decoration:none;min-height:32px}
+[data-page="cart"] .temlink:hover{text-decoration:underline;text-underline-offset:3px}
+/* Day and slot tiles */
+[data-page="cart"] .pick-row{display:flex;flex-wrap:wrap;gap:8px}
+[data-page="cart"] .pick{appearance:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:60px;min-width:132px;padding:8px 16px;border:1.5px solid #C3CEDF;border-radius:12px;background:#FFFFFF;color:#0E1635;font:inherit;line-height:1.25;cursor:pointer;text-align:left;transition:border-color .18s ease,background-color .18s ease}
+[data-page="cart"] .pick:hover{border-color:#0E1635}
+[data-page="cart"] .pick small{font-size:13px;color:#4F5973;font-weight:500}
+[data-page="cart"] .pick strong{font-size:18px;font-weight:800}
+[data-page="cart"] .pick.slot strong{font-size:16px}
+[data-page="cart"] .pick[aria-pressed="true"]{border-color:#1E3AC8;background:#1E3AC8;color:#FFFFFF}
+[data-page="cart"] .pick[aria-pressed="true"] small{color:#D9E0EA}
+[data-page="cart"] .pick[data-bad="true"]{border-color:#B91C2E}
+/* Optional note behind a link */
+[data-page="cart"] .note-more>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:700;color:#1E3AC8;cursor:pointer}
+[data-page="cart"] .note-more>summary::-webkit-details-marker{display:none}
+[data-page="cart"] .note-more>summary svg{transition:transform .18s ease}
+[data-page="cart"] .note-more[open]>summary svg{transform:rotate(45deg)}
+/* Escrow in 3 steps */
+[data-page="cart"] .flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+[data-page="cart"] .flow>li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0 6px;font-size:14px;min-width:0}
+[data-page="cart"] .flow>li+li::before{content:"";position:absolute;top:18px;right:calc(50% + 26px);left:calc(-50% + 26px);border-top:2px dashed #006B46}
+[data-page="cart"] .flow-ic{width:36px;height:36px;border-radius:999px;background:#FFFFFF;color:#006B46;border:2px solid #006B46;display:inline-flex;align-items:center;justify-content:center}
+[data-page="cart"] .flow>li:nth-child(2) .flow-ic{background:#006B46;color:#FFFFFF}
+/* Summary */
+[data-page="cart"] aside dl>div>dt{flex:1}
+[data-page="cart"] .meter{height:8px;border-radius:999px;background:#E9EEF5;overflow:hidden}
+[data-page="cart"] .meter>span{display:block;height:100%;border-radius:999px;background:#1E3AC8}
+[data-page="cart"] .todo{appearance:none;display:flex;gap:8px;align-items:flex-start;width:100%;min-height:36px;padding:4px 0;border:0;background:none;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+[data-page="cart"] .todo>span{text-decoration:underline;text-underline-offset:3px}
+[data-page="cart"] .todo small{font-size:13px;color:#4F5973}
+[data-page="cart"] .todo svg{flex:none;margin-top:3px}
+/* A blocked submit reads as blocked: grey, not primary blue. */
+.rf[data-page="cart"] .btn.btn-off,.rf[data-page="cart"] .btn.btn-off:hover{background:#E9EEF5;color:#2D354C;border-color:#C3CEDF;cursor:not-allowed;box-shadow:none}
+[data-page="cart"] .policy>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:700;color:#006B46;cursor:pointer}
+[data-page="cart"] .policy>summary::-webkit-details-marker{display:none}
+[data-page="cart"] .policy>summary .chev{margin-left:auto;flex:none;transition:transform .18s ease}
+[data-page="cart"] .policy[open]>summary .chev{transform:rotate(180deg)}
+@media (min-width:1024px){[data-page="cart"] .sum{position:sticky;top:24px}}
+/* Mobile bar with the total: only on phones, hidden while the summary is on screen. */
+[data-page="cart"] .m-bar{display:none}
+@media (max-width:640px){
+.rf[data-page="cart"]:has(.m-bar){padding-bottom:76px}
+.rf[data-page="cart"] .m-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#FFFFFF;border-top:1px solid #D9E0EA;box-shadow:0 -4px 16px rgba(14,22,53,.08)}
+.rf[data-page="cart"] .m-bar[data-show="false"]{display:none}
+.rf[data-page="cart"] .step-h h2{font-size:20px}
+/* A line on a phone: picture and name on top, then price and Xóa on one row. */
+.rf[data-page="cart"] .cart-line{display:grid!important;grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"img info info" "total total x";gap:10px 12px!important;align-items:start!important;padding:16px!important}
+.rf[data-page="cart"] .cl-img{grid-area:img;width:72px!important;height:54px!important}
+.rf[data-page="cart"] .cl-info{grid-area:info}
+.rf[data-page="cart"] .cl-total{grid-area:total;align-self:center;min-width:0!important;text-align:left!important;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+.rf[data-page="cart"] .cl-x{grid-area:x;align-self:center;padding:0 4px}
+.rf[data-page="cart"] .grp-h{padding:10px 16px!important}
+.rf[data-page="cart"] .sold-alert{padding:14px!important}
+.rf[data-page="cart"] .contact-grid{grid-template-columns:minmax(0,1fr)!important}
+.rf[data-page="cart"] .contact-grid>p{margin-top:-8px!important}
+.rf[data-page="cart"] .pick-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rf[data-page="cart"] .pick{min-width:0;padding:8px 10px}
+.rf[data-page="cart"] .pick strong{font-size:16px}
+.rf[data-page="cart"] .pick.slot strong{font-size:12px;white-space:nowrap;letter-spacing:-0.01em}
+.rf[data-page="cart"] .step-sub{display:block;font-size:14px;margin-top:2px}
+.rf[data-page="cart"] .flow>li{font-size:13px;padding:0 2px}
+.rf[data-page="cart"] .sum{padding:18px 16px!important}
+.rf[data-page="cart"] .sub-wrap{padding:0 16px 12px!important}
+.rf[data-page="cart"] .sub-list{padding:2px 10px!important}
+.rf[data-page="cart"] .sub-line{display:grid!important;grid-template-columns:52px minmax(0,1fr);gap:2px 10px!important;align-items:start!important}
+.rf[data-page="cart"] .sub-line>.pic{grid-row:span 2;width:52px!important;height:39px!important}
+.rf[data-page="cart"] .sub-line>.num{grid-column:2}
+.rf[data-page="cart"] .tracker{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+.rf[data-page="cart"] .tracker>li{border-top:0!important;border-left:4px solid #D9E0EA;padding:6px 0 6px 12px!important}
+.rf[data-page="cart"] .tracker>li[aria-current="step"]{border-left-color:#1E3AC8}
+.rf[data-page="cart"] .qr-dl{grid-template-columns:minmax(0,1fr)!important}
+}
+@media (prefers-reduced-motion: reduce){[data-page="cart"] .combo-tog svg,[data-page="cart"] .note-more>summary svg,[data-page="cart"] .policy>summary .chev{transition:none}}

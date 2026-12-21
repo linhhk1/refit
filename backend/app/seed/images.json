@@ -1,0 +1,202 @@
+[
+ {
+  "id": "site-hero",
+  "prompt": "A small, bright rented room in Hanoi with two tidy corners. Left: a study corner with a light-oak desk, a curved-back wooden chair, a clamp LED desk lamp and a 4-tier knock-down wooden bookshelf with a few books. Right: a dressing corner with an A-frame pine clothes rack holding a few shirts, a 160 cm wood-framed full-length mirror and a 5-tier shoe rack. Warm daylight from a window, white walls, light tiled floor, editorial interior photo. Leave calm empty wall space in the left third for a headline.",
+  "aspect": "16:9"
+ },
+ {
+  "id": "site-inspect",
+  "prompt": "Inside a seller's apartment, an inspector in a navy polo shirt checks the joints of a used light-oak study desk, holding a tablet with a checklist; a small roll of QR stickers on the desk. Hands and torso only, face not visible, natural window light, documentary style.",
+  "aspect": "16:9"
+ },
+ {
+  "id": "site-clean",
+  "prompt": "Close-up of gloved hands wiping a used wooden chair with a microfiber cloth and a spray bottle of mild cleaner inside a home, the chair is intact and simply being cleaned, no tools, natural light, documentary style, face not visible.",
+  "aspect": "16:9"
+ },
+ {
+  "id": "site-photo",
+  "prompt": "A staff member photographs a used full-length wooden mirror and an A-frame clothes rack placed against a plain white wall at a seller's home, using a smartphone on a small tripod with a foldable white reflector; seen from behind, face not visible, bright and clean.",
+  "aspect": "16:9"
+ },
+ {
+  "id": "site-qr-scan",
+  "prompt": "Inside a tidy home living room (white wall, tiled floor, a sofa edge and a window in soft focus), close-up of a hand holding a smartphone that scans a small QR sticker on the side of a used light wooden bookshelf; the phone screen shows a simple inspection checklist page. Shallow depth of field. No shop, no storage racks.",
+  "aspect": "16:9"
+ },
+ {
+  "id": "site-seller",
+  "prompt": "A young person packing moving boxes in a small Hanoi apartment; in the foreground a used study desk, a chair and a shoe rack wait with small QR label stickers on them, ready to be picked up. Face not visible, warm afternoon light, candid documentary photo.",
+  "aspect": "16:9"
+ },
+ {
+  "id": "combo-ht01",
+  "prompt": "Study corner set arranged together against a white wall: light-oak 100x50 cm desk with black steel legs, curved-back solid wooden chair, white clamp-on LED desk lamp, 4-tier knock-down light wooden bookshelf with a few books. Clean used furniture, honest product photo.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "combo-ht02",
+  "prompt": "Study corner set from one owner: a wooden study desk with a built-in book hutch on top, a grey felt-cushioned chair, a white anti-glare desk lamp. Placed in a small bedroom against a pale wall. Clean used furniture, honest product photo.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "combo-ht03",
+  "prompt": "Minimalist study corner set: compact white 80 cm desk with thin metal legs, a simple black metal chair, a small black desk lamp and a narrow 3-tier white shelf. Clean used furniture, honest product photo.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "combo-ss01",
+  "prompt": "Dressing corner set arranged together: A-frame pine clothes rack with a few hanging shirts, 160 cm full-length mirror with a natural wood frame, 5-tier black steel shoe rack with sneakers, small round swivel tabletop mirror on a stool. Clean used furniture against a white wall, honest product photo.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-bh-0142",
+  "prompt": "Used light-oak 100x50 cm study desk with black steel legs, clean, no visible damage, photographed in a seller's home against a white wall on a tiled floor.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gh-0151",
+  "prompt": "Used black mesh swivel office chair with headrest and armrests, clean, a light scratch on one armrest, photographed against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-db-0163",
+  "prompt": "Used white clamp-on LED desk lamp with a flexible arm, clamped to the edge of a wooden desk, switched on, clean.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-ks-0170",
+  "prompt": "Used 4-tier knock-down light wooden bookshelf 60x30x140 cm, empty, a faint stain on the lowest shelf, photographed against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-bh-0188",
+  "prompt": "Used 120x60 cm work desk with a walnut-tone top and black steel frame, a visible thin scratch on the top, photographed in a home against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gh-0192",
+  "prompt": "Used solid wooden chair with a curved backrest, clean and sturdy, photographed against a white wall on a tiled floor.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gt-0210",
+  "prompt": "Used A-frame pine wood clothes rack with a top rail and a low shelf, a few wooden hangers, clean, photographed against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gl-0215",
+  "prompt": "Used 160 cm full-length mirror with a natural wood frame and a back stand, a small paint chip at one frame corner, photographed leaning on a white wall.",
+  "aspect": "3:4"
+ },
+ {
+  "id": "listing-rf-kg-0222",
+  "prompt": "Used 5-tier black powder-coated steel shoe rack holding a few pairs of sneakers, clean, against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gb-0230",
+  "prompt": "Used round swivel tabletop makeup mirror with a light wooden base, clean, on a white table.",
+  "aspect": "1:1"
+ },
+ {
+  "id": "listing-rf-gt-0241",
+  "prompt": "Used black metal standing coat and clothes tree with hooks, light paint flaking on its round base, photographed against a white wall.",
+  "aspect": "3:4"
+ },
+ {
+  "id": "listing-rf-bg-0250",
+  "prompt": "Used small folding table with a wooden top and white metal folding legs, unfolded, clean, in a home.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-tn-0256",
+  "prompt": "Used white plastic 5-drawer storage cabinet on small wheels, clean, against a white wall.",
+  "aspect": "3:4"
+ },
+ {
+  "id": "listing-rf-hd-0262",
+  "prompt": "Set of three used grey fabric storage boxes with lids stacked neatly, clean, on a wooden floor.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-bh-0276",
+  "prompt": "Used wooden study desk with a built-in bookshelf hutch, a faint ballpoint mark on its side panel, photographed in a bedroom.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gh-0277",
+  "prompt": "Used chair with a grey felt cushion seat and wooden legs, the cushion slightly flattened, photographed against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-db-0201",
+  "prompt": "Used white anti-glare LED desk lamp with a wide head, on a desk, switched on.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gx-0236",
+  "prompt": "Used small wooden folding stool chair, unfolded, clean, photographed against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-tn-0219",
+  "prompt": "Used translucent plastic 3-drawer storage unit, clean, against a white wall.",
+  "aspect": "3:4"
+ },
+ {
+  "id": "listing-rf-db-0158",
+  "prompt": "Used black foldable LED desk lamp, folded half open on a desk.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "listing-rf-gt-0118",
+  "prompt": "Used wooden clothes rack with a single rail and a shoe shelf below, clean, against a white wall.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "defect-rf-bh-0188",
+  "prompt": "Close-up of a 12 cm thin straight scratch on a walnut-tone desk top, a small ruler laid beside it for scale, inspection photo.",
+  "aspect": "1:1"
+ },
+ {
+  "id": "defect-rf-gl-0215",
+  "prompt": "Close-up of a small paint chip at the corner of a natural wood mirror frame, inspection photo.",
+  "aspect": "1:1"
+ },
+ {
+  "id": "defect-rf-gt-0241",
+  "prompt": "Close-up of the round black metal base of a clothes tree with two or three tiny paint chips the size of a fingernail at its edge; the rest of the paint is intact and glossy. Inspection photo, indoor tiled floor.",
+  "aspect": "1:1"
+ },
+ {
+  "id": "defect-rf-ks-0170",
+  "prompt": "Close-up of a faint water stain on the lowest board of a light wooden bookshelf, inspection photo.",
+  "aspect": "1:1"
+ },
+ {
+  "id": "return-dt-1052",
+  "prompt": "A hand trying to pull a stuck drawer of a translucent plastic 3-drawer storage unit, the drawer rail is jammed and the drawer is crooked, phone photo taken by a customer.",
+  "aspect": "1:1"
+ },
+ {
+  "id": "return-dt-1046",
+  "prompt": "A black foldable LED desk lamp that does not light up, switch pressed, the lamp head dark, phone photo taken by a customer at night.",
+  "aspect": "1:1"
+ },
+ {
+  "id": "seller-lh-2415-rack",
+  "prompt": "Phone photo taken by a seller of a used wooden clothes rack standing in a narrow apartment hallway, slightly uneven framing.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "seller-lh-2415-boxes",
+  "prompt": "Phone photo taken by a seller of two used fabric storage boxes on a bed, slightly uneven framing.",
+  "aspect": "4:3"
+ },
+ {
+  "id": "seller-lh-2412-chair",
+  "prompt": "Close-up of a black office swivel chair with one plastic leg of its five-star base cracked through, inspection photo.",
+  "aspect": "4:3"
+ }
+]
