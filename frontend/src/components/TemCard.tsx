@@ -25,7 +25,7 @@ export interface TemCardProps {
   /** The return line: "Đổi trả 7 ngày với lỗi ẩn", or "Còn 6 ngày đổi trả · đến 19/12" once delivered. */
   returnLine?: ReactNode;
   /** The link at the bottom; omit on the Tem page itself. */
-  link?: { to: string; label: string };
+  link?: { to: string; label: string; ghost?: boolean };
   /** Extra content at the bottom of the card, after the link. */
   children?: ReactNode;
 }
@@ -64,7 +64,7 @@ export function TemCard({ code, name, grade, listedPrice, district, inspectedOn,
           </div>
         </dl>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: "700", color: "#006B46" }}>{RETURN_ICON}{returnLine}</span>
-        {link && <Link className="btn btn-ink" to={link.to} style={{ width: "100%" }}>{link.label}</Link>}
+        {link && <Link className={`btn ${link.ghost ? "btn-ghost" : "btn-ink"}`} to={link.to} style={{ width: "100%" }}>{link.label}</Link>}
         {children}
       </div>
     </div>

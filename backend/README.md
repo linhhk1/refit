@@ -40,6 +40,7 @@ The app reads these environment variables, or a `.env` file in `backend/`:
 | `app/listings.py` | What buyers see: live listings, combos with swap options, the public tem page |
 | `app/seller.py` | The Sell form (per-item size, weight and photos), inspection results, accepting the price, appointments, payouts |
 | `app/cart.py`, `app/orders.py`, `app/returns.py`, `app/admin.py`, `app/users.py` | One domain each: schemas and routes |
+| `app/account.py` | The signed-in user's profile, password and address book |
 | `app/pricing.py` | Commission, platform fee, Be trip fees, day counts, windows and grades, as pure functions |
 | `app/codes.py` | Readable codes such as `RF2426`, issued from the `counters` table |
 | `app/seed/` | The demo dataset (`data.py`), its loader (`loader.py`), the picture manifest (`images.json`) and the pictures |

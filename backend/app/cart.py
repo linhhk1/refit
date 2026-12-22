@@ -34,6 +34,7 @@ from app.users import AuthSession, OptionalUser, User, VisitorSession
 class LineState(StrEnum):
     ok = "ok"
     sold = "sold"  # an item sold or left the market: "Đã bán", remove it
+    paused = "paused"  # staff took the combo off sale: "Tạm ngừng bán", remove it
 
 
 class CartLineOut(BaseModel):
@@ -77,7 +78,7 @@ class CartOut(BaseModel):
     delivery_from: int  # the cheapest trip, for "Phí giao từ 20.000 ₫"
     free_delivery_from: int
     total: int
-    blocked: bool  # some line is sold: checkout returns 409 until it is removed
+    blocked: bool  # some line is sold or paused: checkout returns 409 until it is removed
 
 
 @dataclass(frozen=True)
@@ -114,8 +115,10 @@ def line_items(db: Session, line: CartLine) -> list[Listing]:
     return [db.get_one(Listing, listing_id) for listing_id in line.chosen]
 
 
-def line_state(items: list[Listing]) -> LineState:
-    return LineState.ok if all(i.status == ListingStatus.live for i in items) else LineState.sold
+def line_state(line: CartLine, items: list[Listing]) -> LineState:
+    if any(i.status != ListingStatus.live for i in items):
+        return LineState.sold
+    return LineState.ok if line.combo is None or line.combo.active else LineState.paused
 
 
 def cart_lines(db: Session, session: AuthSession) -> list[CartLine]:
@@ -128,13 +131,13 @@ def cart_out(db: Session, session: AuthSession, buyer: District | None) -> CartO
     ok_items: list[Listing] = []
     for line in cart_lines(db, session):
         items = line_items(db, line)
-        if line_state(items) == LineState.ok:
+        if line_state(line, items) == LineState.ok:
             ok_items.extend(items)
         out.append(
             CartLineOut(
                 id=line.id,
                 kind=line.kind,
-                state=line_state(items),
+                state=line_state(line, items),
                 listing=listing_card(db, line.listing, locked) if line.listing else None,
                 combo=combo_card(db, line.combo) if line.combo else None,
                 items=[listing_card(db, i, locked) for i in items],

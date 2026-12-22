@@ -74,6 +74,8 @@ class User(Base):
     role: Mapped[Role] = mapped_column(String(16))
     status: Mapped[UserStatus] = mapped_column(String(16))
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # False after the user types a new number; guest orders join an account only through a verified one.
+    phone_verified: Mapped[bool] = mapped_column(Boolean, default=True)
     district: Mapped[District | None] = mapped_column(String(16))
     # Staff only: the districts they cover, None for all of them.
     districts: Mapped[list[District] | None] = mapped_column(JSON)
@@ -309,8 +311,9 @@ def register(body: RegisterIn, db: Db) -> PhoneIn:
         raise HTTPException(400, "Số điện thoại cần 10 chữ số, bắt đầu bằng 0.")
     if not is_email(email):
         raise HTTPException(400, "Email chưa đúng định dạng.")
-    if body.role == Role.seller and body.district is None:
-        raise HTTPException(400, "Chọn quận để ReFit xếp lịch kiểm định.")
+    if body.district is None:
+        reason = "để ReFit xếp lịch kiểm định" if body.role == Role.seller else "bạn sinh sống tại Hà Nội"
+        raise HTTPException(400, f"Chọn quận {reason}.")
     if not password_ok(body.password):
         raise HTTPException(400, "Ít nhất 8 ký tự, có cả chữ và số.")
     if not body.agree:
@@ -347,6 +350,7 @@ def verify_otp(body: OtpIn, request: Request, response: Response, db: Db) -> Use
     if user.status == UserStatus.locked:
         raise HTTPException(403, "Tài khoản đã bị khóa. Liên hệ ReFit để được hỗ trợ.")
     user.status = UserStatus.active
+    user.phone_verified = True
     sign_in(db, request, response, user)
     db.commit()
     return user_out(user)
@@ -382,6 +386,9 @@ def me(user: OptionalUser) -> UserOut | None:
     return user_out(user) if user else None
 
 
-def end_sessions(db: Session, user_id: int) -> None:
-    """Sign a user out everywhere, as when staff lock the account."""
-    db.execute(update(AuthSession).where(AuthSession.user_id == user_id).values(user_id=None))
+def end_sessions(db: Session, user_id: int, keep: int | None = None) -> None:
+    """Sign a user out everywhere, as when staff lock the account, except on the session `keep`."""
+    query = update(AuthSession).where(AuthSession.user_id == user_id)
+    if keep is not None:
+        query = query.where(AuthSession.id != keep)
+    db.execute(query.values(user_id=None))

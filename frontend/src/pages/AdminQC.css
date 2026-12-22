@@ -94,5 +94,5 @@
 }
 [data-page="admin-qc"] .qc-measure{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 [data-page="admin-qc"] .qc-bulky{margin:0;padding:10px 12px;border-radius:10px;background:#F2F4F3;color:#2D354C;font-size:14px;font-weight:700}
-[data-page="admin-qc"] .qc-bulky.on{background:#FFF4DE;color:#7A4A00}
+[data-page="admin-qc"] .qc-bulky.on{background:#F3FAFD;color:#0A6A90}
 @media (max-width:640px){[data-page="admin-qc"] .qc-measure{grid-template-columns:repeat(2,minmax(0,1fr))}}

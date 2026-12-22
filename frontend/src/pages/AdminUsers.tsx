@@ -9,10 +9,10 @@ import { useMe } from "../api/auth";
 import { AdminShell } from "../components/AdminShell";
 import { useToast } from "../components/Toast";
 import { COMMIT_DAYS, dayMonth, listingDay, phone, vnd } from "../lib/format";
-import { STAFF_ROLES, type StaffRole } from "../lib/roles";
+import { can, STAFF_JOBS, STAFF_ROLES, type StaffRole } from "../lib/roles";
 import { DISTRICT_NAME, DISTRICTS, type DistrictKey } from "../lib/site";
-import { ROLE_LABEL } from "../lib/status";
-import { adminKey, useCan, useFail, useRefreshAdmin, type S } from "./admin/shared";
+import { ORDER_STATUS, RETURN_STATUS, ROLE_LABEL } from "../lib/status";
+import { adminKey, useAdminOrders, useAdminReturns, useCan, useFail, useRefreshAdmin, useSummary, type S } from "./admin/shared";
 import { SearchBox, Tag, type Tone } from "./admin/ui";
 import { BANK } from "./partner/shared";
 import "./AdminUsers.css";
@@ -32,20 +32,6 @@ const ROLE_SCOPE: Record<StaffRole, string> = {
   inspector: "Kiểm định tại nhà người bán, làm sạch, chụp ảnh, ghi Lỗi đã ghi nhận, gửi phí và in Tem kiểm định QR.",
   courier: "Lấy hàng tại nhà người bán, giao tận nơi cho người mua và thu hồi món đổi trả.",
 };
-
-/** The permission matrix under the staff list: one job per row, the roles that may do it. */
-const MATRIX: readonly [string, readonly StaffRole[]][] = [
-  ["Xác nhận đơn hàng", ["admin", "ops"]],
-  ["Ghép combo", ["admin", "ops"]],
-  ["Xác nhận lịch hẹn kiểm định", ["admin", "ops"]],
-  ["Kiểm định tại nhà, làm sạch, chụp ảnh", ["admin", "inspector"]],
-  ["Ghi Lỗi đã ghi nhận, gửi phí, in Tem kiểm định QR", ["admin", "inspector"]],
-  ["Lấy hàng tại nhà người bán, giao cho người mua", ["courier"]],
-  ["Thu hồi món đổi trả", ["courier"]],
-  ["Xử lý Đổi trả 7 ngày với lỗi ẩn", ["admin", "ops"]],
-  ["Theo dõi chi trả cho người bán", ["admin", "ops"]],
-  ["Quản lý tài khoản và phân quyền", ["admin"]],
-];
 
 const STAFF_EMAIL = /^[^@\s]+@refit\.vn$/;
 /** The backend's rule (pricing.is_phone): spaces and dots dropped, then 10 digits starting with 0. */
@@ -189,9 +175,10 @@ export default function AdminUsers() {
   };
   const flipDistrict = (k: S["District"]) => setF({ ...f, districts: f.districts.includes(k) ? f.districts.filter((x) => x !== k) : [...f.districts, k] });
 
+  const returnsNew = useSummary().data?.returns_new;
   const kpi = (n: number | undefined) => (n === undefined ? "—" : String(n));
   const kpis = [
-    { label: "Người mua hoạt động", value: kpi(summary && summary.buyers - summary.buyers_locked), sub: `${summary?.buyers_locked ?? 0} tài khoản đang tạm khóa`, color: "#0E1635" },
+    { label: "Người mua hoạt động", value: kpi(summary && summary.buyers - summary.buyers_locked), sub: `${returnsNew ?? 0} yêu cầu đổi trả đang xem xét`, color: "#0E1635" },
     { label: "Người bán đã xác minh", value: kpi(data && data.sellers.length - data.summary.sellers_unverified), sub: "Người mua chỉ thấy quận của người bán", color: "#0E1635" },
     { label: "Nhân viên nội bộ", value: kpi(data?.staff.filter((u) => u.status !== "locked").length), sub: "Quản trị, Vận hành, Kiểm định viên, Giao vận", color: "#0E1635" },
     { label: "Chờ xác minh ngân hàng", value: kpi(data && queue.length), sub: "Xác minh trước khi chuyển tiền bán hàng", color: queue.length ? "#1E3AC8" : "#006B46" },
@@ -270,7 +257,7 @@ export default function AdminUsers() {
           </div>
           {queue.length > 0 && (
             <>
-              <p style={{ margin: "0 0 6px", fontSize: "14px", color: "#4F5973" }}>Gọi người bán để đối chiếu tên chủ tài khoản với họ tên trước khi xác minh. ReFit chỉ chuyển tiền bán hàng vào tài khoản đã xác minh.</p>
+              <p style={{ margin: "0 0 6px", fontSize: "14px", color: "#4F5973" }}>Đối chiếu tên chủ tài khoản với họ tên người bán trước khi xác minh. ReFit chỉ chuyển tiền bán hàng vào tài khoản đã xác minh.</p>
               <ul style={{ listStyle: "none", margin: "0", padding: "0" }}>
                 {queue.map((u) => (
                   <li key={u.id} className="q-row">
@@ -417,7 +404,8 @@ export default function AdminUsers() {
                     </div>
                     {open === u.id && (
                       <div className="u-more" id={`m-${u.id}`}>
-                        <p style={{ margin: "0", fontSize: "14px", color: "#4F5973" }}>{u.orders ? `${u.orders} đơn hàng, ${u.returns ? `${u.returns} yêu cầu đổi trả.` : "chưa có yêu cầu đổi trả."}` : "Chưa có đơn hàng nào."}{u.email && u.phone ? ` Email: ${u.email}.` : ""}</p>
+                        <BuyerHistory code={u.code} />
+                        {u.email && u.phone && <p style={{ margin: "0", fontSize: "14px", color: "#4F5973" }}>Email: {u.email}</p>}
                         {confirm === u.id ? confirmCard(u, "Các đơn hàng và khoản chi trả đã phát sinh vẫn được xử lý theo quy định.") : (
                           <div className="u-acts">
                             <Link className="btn btn-ghost btn-sm" to="/admin/orders">Xem đơn</Link>
@@ -470,17 +458,17 @@ export default function AdminUsers() {
                 </div>
               )}
               <details className="u-fold">
-                <summary>Phạm vi quyền theo vai trò · {MATRIX.length} việc × {STAFF_ROLES.length} vai trò<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginLeft: "auto" }}><path d="m6 9 6 6 6-6" /></svg></summary>
+                <summary>Phạm vi quyền theo vai trò · {STAFF_JOBS.length} việc × {STAFF_ROLES.length} vai trò<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginLeft: "auto" }}><path d="m6 9 6 6 6-6" /></svg></summary>
                 <div style={{ overflowX: "auto", paddingBottom: "20px" }}>
                   <table className="mx" style={{ minWidth: "640px" }}>
                     <caption className="sr">Việc mỗi vai trò được làm</caption>
                     <thead><tr><th scope="col" style={{ textAlign: "left" }}>Công việc</th>{STAFF_ROLES.map((r) => <th key={r} scope="col">{ROLE_LABEL[r]}</th>)}</tr></thead>
                     <tbody>
-                      {MATRIX.map(([label, who]) => (
+                      {STAFF_JOBS.map(([label, perm]) => (
                         <tr key={label}>
                           <th scope="row">{label}</th>
                           {STAFF_ROLES.map((r) => (
-                            <td key={r}>{who.includes(r) ? <span className="yes" role="img" aria-label={`${ROLE_LABEL[r]}: có quyền`}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span> : <span className="no" role="img" aria-label={`${ROLE_LABEL[r]}: không có quyền`} />}</td>
+                            <td key={r}>{can(r, perm) ? <span className="yes" role="img" aria-label={`${ROLE_LABEL[r]}: có quyền`}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg></span> : <span className="no" role="img" aria-label={`${ROLE_LABEL[r]}: không có quyền`} />}</td>
                           ))}
                         </tr>
                       ))}
@@ -502,5 +490,42 @@ export default function AdminUsers() {
         </section>
       </div>
     </AdminShell>
+  );
+}
+
+/** "RF2426 · 416.000 ₫ · QR · Đã giao 12/12, đổi trả đến 19/12" */
+function orderLine(o: S["OrderOut"]) {
+  const combos = [...new Set(o.lines.flatMap((l) => l.combo_code ?? []))].map((c) => `Combo ${c}`);
+  const status = o.completed ? "Hoàn tất"
+    : o.status === "cancelled" ? `Đã hủy${o.cancelled_at ? ` ${dayMonth(o.cancelled_at)}` : ""}`
+    : o.status === "delivered" ? `Đã giao${o.delivered_on ? ` ${dayMonth(o.delivered_on)}` : ""}${o.return_open && o.return_until ? `, đổi trả đến ${dayMonth(o.return_until)}` : ""}`
+    : `${ORDER_STATUS[o.status].label}, giao dự kiến ${dayMonth(o.delivery_date)}`;
+  return [o.code, ...combos, vnd(o.total), o.payment.toUpperCase(), status].join(" · ");
+}
+
+/** "DT-1046 · RF-DB-0158 đèn không sáng · Chấp nhận, đã hoàn 176.000 ₫" */
+function returnLine(r: S["ReturnOut"]) {
+  const words = r.description.trim().replace(/\.$/, "");
+  const status = r.status === "refunded" ? (r.resolution === "swap" ? "Chấp nhận, đã đổi món" : `Chấp nhận, đã hoàn ${vnd(r.refund_amount ?? r.listed_price)}`)
+    : r.status === "accepted" ? "Chấp nhận, chờ thu hồi" : RETURN_STATUS[r.status].label;
+  return `${r.code} · ${r.listing.code} ${words.charAt(0).toLowerCase()}${words.slice(1)} · ${status}`;
+}
+
+function BuyerHistory({ code }: { code: string }) {
+  const orders = useAdminOrders();
+  const returns = useAdminReturns();
+  const note = { margin: "0", fontSize: "14px", color: "#4F5973" };
+  if (orders.isError || returns.isError) return <p role="alert" style={note}>Không tải được đơn hàng của người mua này. <button type="button" className="btn btn-text btn-sm" onClick={() => { orders.refetch(); returns.refetch(); }}>Thử lại</button></p>;
+  if (!orders.data || !returns.data) return <p role="status" style={note}>Đang tải đơn hàng…</p>;
+  const mine = orders.data.orders.filter((o) => o.buyer_code === code);
+  const codes = new Set(mine.map((o) => o.code));
+  const asked = returns.data.returns.filter((r) => codes.has(r.order_code));
+  if (mine.length === 0) return <p style={note}>Chưa có đơn hàng nào.</p>;
+  const list = (rows: string[]) => <ul style={{ margin: "0", padding: "0 0 0 18px", fontSize: "14px", display: "flex", flexDirection: "column", gap: "4px" }}>{rows.map((r) => <li key={r} className="num">{r}</li>)}</ul>;
+  return (
+    <div className="u-split">
+      <div style={{ flex: "1 1 420px", minWidth: "0" }}><h3 className="u-h">Đơn hàng</h3>{list(mine.map(orderLine))}</div>
+      <div style={{ flex: "1 1 360px", minWidth: "0" }}><h3 className="u-h">Yêu cầu Đổi trả 7 ngày</h3>{asked.length ? list(asked.map(returnLine)) : <p style={note}>Chưa có yêu cầu đổi trả.</p>}</div>
+    </div>
   );
 }

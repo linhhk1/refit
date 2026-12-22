@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { api, imageUrl } from "../../api/client";
 import { GradeStamp } from "../../components/GradeStamp";
 import { TemCard } from "../../components/TemCard";
+import { defectPhoto } from "../../lib/photos";
 import { LISTING_STATUS } from "../../lib/status";
 import type { Tem } from "../catalog/data";
 import { Tick } from "../catalog/parts";
@@ -25,9 +26,12 @@ const TABS: readonly [PhotoTab | "all", string][] = [["all", "Toàn bộ"], ["it
 /** The photo of the tem on an item, which every gallery ends with. */
 export const LABEL_PHOTO = imageUrl("site-qr-scan");
 
-export function Gallery({ photos, sold }: { photos: readonly Photo[]; sold: boolean }) {
+/** `itemSet` names the items shown: a new set goes back to the first photo but keeps the tab. */
+export function Gallery({ photos, sold, itemSet = "" }: { photos: readonly Photo[]; sold: boolean; itemSet?: string }) {
   const [tab, setTab] = useState<PhotoTab | "all">("all");
-  const [sel, setSel] = useState(0);
+  const [picked, setPicked] = useState({ itemSet, at: 0 });
+  const sel = picked.itemSet === itemSet ? picked.at : 0;
+  const setSel = (at: number) => setPicked({ itemSet, at });
   const inTab = (t: PhotoTab | "all") => (t === "all" ? photos : photos.filter((p) => p.tab === t));
   const shown = inTab(tab);
   const i = Math.max(0, Math.min(sel, shown.length - 1));
@@ -80,8 +84,6 @@ export function useTems(codes: readonly string[]) {
   });
 }
 
-/** Close-ups are the photos after the overview one. */
-export const closeUps = (t: Tem) => t.photo_ids.slice(1);
 export const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 // ---------- Buy box pieces ----------
@@ -167,8 +169,8 @@ const CELL = {
   pass: { cls: "ok", text: "Đạt", short: "Đạt" },
   defect: { cls: "noted", text: "Có lỗi đã ghi nhận", short: "Có lỗi" },
   fail: { cls: "noted", text: "Không đạt", short: "Không đạt" },
-  na: { cls: "na", text: "Không áp dụng", short: "—" },
-  none: { cls: "na", text: "—", short: "—" },
+  na: { cls: "na", text: "—", short: "—", label: "Không áp dụng" },
+  none: { cls: "na", text: "—", short: "—", label: "Chưa có kết quả" },
 } as const;
 
 export function Defects({ tems }: { tems: readonly Tem[] }) {
@@ -188,7 +190,7 @@ export function Defects({ tems }: { tems: readonly Tem[] }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
         <div style={{ flex: "1 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "12px" }}>
           {withDefects.map((t) => {
-            const close = closeUps(t)[0];
+            const close = defectPhoto(t.photo_ids, t.photo_slots, true);
             return (
               <div key={t.code} className="def-card">
                 <div className="pic def-pic"><img alt={`Cận cảnh lỗi đã ghi nhận của ${t.title} ${t.code}`} src={imageUrl(close ?? t.photo_ids[0])} />{!close && <span className="def-ring" aria-hidden="true"></span>}</div>
@@ -228,7 +230,7 @@ export function Defects({ tems }: { tems: readonly Tem[] }) {
                   <tr key={label}><th scope="row">{label}</th>
                     {tems.map((t) => {
                       const v = CELL[t.checklist.find((c) => c.criterion === label)?.result ?? "none"];
-                      return <td key={t.code} className={v.cls}><span className="q-long">{v.text}</span><span className="q-short">{v.short}</span></td>;
+                      return <td key={t.code} className={v.cls}>{"label" in v ? <><span aria-hidden="true">—</span><span className="sr">{v.label}</span></> : <><span className="q-long">{v.text}</span><span className="q-short">{v.short}</span></>}</td>;
                     })}
                   </tr>
                 ))}
@@ -308,7 +310,7 @@ export function TemSection({ tem, codes }: { tem: Tem | undefined; codes?: reado
         </div>
         {tem?.grade && tem.inspected_on && (
           <TemCard code={tem.code} name={tem.title} grade={tem.grade} listedPrice={tem.listed_price} district={tem.district_name} inspectedOn={tem.inspected_on} inspector={tem.inspector_name ?? ""}
-            defects={tem.defects} status={LISTING_STATUS.buyer[tem.status]} link={{ to: `/tem/${tem.code}`, label: "Xem trang Tem kiểm định QR" }} />
+            defects={tem.defects} size={tem.size_material} status={LISTING_STATUS.buyer[tem.status]} link={{ to: `/tem/${tem.code}`, label: "Xem trang Tem kiểm định QR" }} />
         )}
       </div>
     </section>

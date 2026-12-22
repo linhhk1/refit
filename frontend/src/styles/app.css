@@ -18,7 +18,7 @@ a{color:inherit}a:hover{color:#162CA1}
 
 /* Photos: oak behind, cover crop. Wrap every <img> in .pic with its aspect-ratio. */
 .rf .pic{position:relative;overflow:hidden;background:#F3ECE1}
-.rf .pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.rf .pic>img,.rf .pic>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 
 /* Two more pill tones on top of refit.css: st-bad (Không đạt, Hủy do đổi trả) and st-off (Đã rút tin, Đã hủy). */
 .rf .st-bad{background:#FFFFFF;color:#B91C2E;border:1px solid #B91C2E}

@@ -53,7 +53,7 @@ export default function Admin() {
   const n = (v: number | undefined) => v ?? 0;
   const kpis = [
     { tab: "orders" as const, icon: I.box, label: "Đơn chờ xác nhận", n: summary?.orders_pending, hot: n(summary?.orders_pending) > 0, filter: "pending",
-      hint: n(summary?.orders_pending) ? "Gọi xác nhận đơn với người mua" : "Không có đơn mới cần gọi", hs: n(summary?.orders_pending) ? "Cần gọi xác nhận" : "Không có đơn mới" },
+      hint: n(summary?.orders_pending) ? "Gọi xác nhận và phân công Giao vận" : "Không có đơn mới cần gọi", hs: n(summary?.orders_pending) ? "Cần gọi xác nhận" : "Không có đơn mới" },
     { tab: "appointments" as const, icon: I.calendar, label: "Lịch hẹn chờ xác nhận", n: summary?.appointments_new, hot: n(summary?.appointments_new) > 0, filter: "new",
       hint: n(summary?.appointments_new) ? "Xác nhận khung giờ qua điện thoại hoặc Zalo" : "Không có lịch hẹn mới", hs: n(summary?.appointments_new) ? "Gọi hoặc Zalo" : "Không có lịch mới" },
     { tab: "listings" as const, icon: I.timer, label: "Tin quá 14 ngày", n: summary?.listings_late, hot: n(summary?.listings_late) > 0, filter: "over",

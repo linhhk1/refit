@@ -52,6 +52,16 @@ def checkout(client: TestClient, **extra) -> dict:
     return response.json()
 
 
+def accept_return(client: TestClient) -> dict:
+    return {
+        "action": "accept",
+        "resolution": "refund",
+        "courier_id": client.get("/api/admin/couriers").json()[0]["id"],
+        "pickup_date": str(clock.today() + timedelta(days=1)),
+        "pickup_slot": "morning",
+    }
+
+
 def move(client: TestClient, order: str, *actions: str) -> dict:
     for action in actions:
         response = client.patch(f"/api/admin/orders/{order}", json={"action": action})
@@ -219,9 +229,9 @@ def test_cancelled_order_puts_listings_back_on_sale(client, as_role):
 
 
 RETURN = {
-    "issue": "khung_nut",
+    "issues": ["khung_nut"],
     "description": "Chân ghế nứt khi ngồi.",
-    "photo_ids": ["p1"],
+    "photo_ids": ["return-dt-1052"],
     "not_on_tem_confirmed": True,
 }
 
@@ -236,7 +246,7 @@ def test_hidden_defect_return_inside_7_days_cancels_the_payout(client, as_role):
     as_role("admin")
     assert client.post("/api/admin/payouts/PT-1209/pay").status_code == 409
     as_role("ops")
-    accepted = client.patch("/api/admin/returns/DT-1053", json={"action": "accept", "resolution": "refund"}).json()
+    accepted = client.patch("/api/admin/returns/DT-1053", json=accept_return(client)).json()
     # 147.000 ₫ plus the whole 25.000 ₫ of its own trip from Cầu Giấy: it rode alone.
     assert accepted["status"] == "accepted" and accepted["refund_amount"] == 147_000 + 25_000
     as_role("seller")
@@ -245,6 +255,78 @@ def test_hidden_defect_return_inside_7_days_cancels_the_payout(client, as_role):
     as_role("courier")
     done = client.patch("/api/admin/returns/DT-1053", json={"action": "complete"}).json()
     assert done["status"] == "refunded"
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
+MP4 = b"\0\0\0\x18ftypmp42" + bytes(range(256))
+MOV = b"\0\0\0\x14ftypqt  " + b"\0" * 32
+HEIC = b"\0\0\0\x18ftypheic" + b"\0" * 32
+
+
+def upload(client, path, data, name="tep", content_type="application/octet-stream"):
+    return client.post(path, files={"file": (name, data, content_type)})
+
+
+def test_uploads_are_typed_by_their_bytes(client):
+    for path, data, content_type in (
+        ("/api/images", PNG, "image/png"),
+        ("/api/images/video", MP4, "video/mp4"),
+        ("/api/images/video", MOV, "video/quicktime"),
+    ):
+        stored = upload(client, path, data)
+        assert stored.status_code == 201, stored.text
+        served = client.get(f"/api/images/{stored.json()['id']}")
+        assert served.headers["content-type"] == content_type and served.content == data
+    assert upload(client, "/api/images", b"<script>alert(1)</script>", "a.png", "image/png").status_code == 415
+    assert upload(client, "/api/images", MP4, "a.png", "image/png").status_code == 415
+    assert upload(client, "/api/images/video", PNG, "a.mp4", "video/mp4").status_code == 415
+    assert upload(client, "/api/images/video", HEIC, "a.mp4", "video/mp4").status_code == 415
+
+
+def test_upload_size_limits(client):
+    mb = 1024 * 1024
+    assert upload(client, "/api/images", PNG.ljust(8 * mb + 1, b"\0")).status_code == 413
+    assert upload(client, "/api/images/video", MP4.ljust(30 * mb, b"\0")).status_code == 201
+    assert upload(client, "/api/images/video", MP4.ljust(30 * mb + 1, b"\0")).status_code == 413
+
+
+def test_a_video_is_served_by_byte_ranges(client):
+    url = f"/api/images/{upload(client, '/api/images/video', MP4).json()['id']}"
+    size = len(MP4)
+    for asked, start, end in (("bytes=0-1", 0, 1), ("bytes=100-", 100, size - 1), ("bytes=-5", size - 5, size - 1)):
+        part = client.get(url, headers={"Range": asked})
+        assert part.status_code == 206 and part.content == MP4[start : end + 1]
+        assert part.headers["content-range"] == f"bytes {start}-{end}/{size}"
+    assert client.get(url, headers={"Range": f"bytes={size}-"}).status_code == 416
+
+
+def test_return_takes_several_issues_and_a_video(client, as_role):
+    video = upload(client, "/api/images/video", MP4).json()["id"]
+    as_role("buyer")
+    body = {**RETURN, "listing_code": "RF-GX-0236", "issues": ["khung_nut", "oc_long", "khung_nut"]}
+    filed = client.post("/api/me/orders/RF2426/returns", json={**body, "photo_ids": [], "video_id": video})
+    assert filed.status_code == 201, filed.text
+    as_role("ops")
+    row = next(r for r in client.get("/api/admin/returns").json()["returns"] if r["code"] == filed.json()["code"])
+    assert (row["issues"], row["photo_ids"], row["video_id"]) == (["khung_nut", "oc_long"], [], video)
+
+
+def test_return_evidence_and_issues_are_checked(client):
+    video = upload(client, "/api/images/video", MP4).json()["id"]
+    photo = "return-dt-1052"
+    for bad in (
+        {"issues": []},
+        {"issues": ["khong_co"]},
+        {"photo_ids": []},
+        {"photo_ids": [photo] * 4},
+        {"photo_ids": ["khong-co"]},
+        {"photo_ids": [video]},
+        {"photo_ids": [], "video_id": photo},
+        {"photo_ids": [photo], "video_id": video},
+    ):
+        refused = client.post("/api/tem/RF-GX-0236/returns", json={**RETURN, "phone": "0912345678", **bad})
+        assert refused.status_code in (400, 422), bad
+    assert client.get("/api/tem/RF-GX-0236").json()["open_return_code"] is None
 
 
 def test_return_after_7_days_is_refused(client, as_role, travel):
@@ -357,9 +439,7 @@ def test_one_trip_per_seller_and_a_refund_takes_its_share_of_that_trip(client, a
     filed = client.post(f"/api/me/orders/{order['code']}/returns", json={**RETURN, "listing_code": "RF-DB-0163"})
     assert filed.status_code == 201, filed.text
     as_role("ops")
-    accepted = client.patch(
-        f"/api/admin/returns/{filed.json()['code']}", json={"action": "accept", "resolution": "refund"}
-    ).json()
+    accepted = client.patch(f"/api/admin/returns/{filed.json()['code']}", json=accept_return(client)).json()
     # 126.000 ₫ plus 126/231 of the 40.000 ₫ trip, 21.818 ₫ rounded to 22.000 ₫.
     assert accepted["refund_amount"] == 148_000
 

@@ -5,6 +5,7 @@ import { QrCode } from "../components/QrCode";
 import { StoreLayout } from "../components/StoreLayout";
 import { useToast } from "../components/Toast";
 import { COMMIT_DAYS, date, dayMonth, isoDate, vnd } from "../lib/format";
+import { photoName } from "../lib/photos";
 import { GRADE, SLOTS } from "../lib/status";
 import {
   acceptFee, addDays, reprice, SLOT_ORDER, useAppointment, useAppointments, useSellerAction, weekday, withdraw,
@@ -27,7 +28,6 @@ const CROPS = [
   { caption: "Cận chi tiết", tf: "scale(1.8)", origin: "45% 22%" },
   { caption: "Cận chân đế", tf: "scale(2.2)", origin: "62% 46%" },
 ];
-const CAPTIONS = ["Toàn cảnh", "Cận lỗi đã ghi", "Mặt trước", "Nhãn"];
 const fullDate = (iso: string) => `${weekday(iso)}, ${date(iso)}`;
 const defectText = (l: Listing) => (l.defects.length ? l.defects.join(", ") : "Không có lỗi nào được ghi nhận");
 const reschedule = ({ code, day, slot }: { code: string; day: string; slot: Slot }) => api.post<Appointment>(`/me/appointments/${code}/reschedule`, { date: day, slot });
@@ -44,6 +44,8 @@ export default function Quote() {
   const appt = useAppointment(code);
   const all = useAppointments();
   const [accepted, setAccepted] = useState<string[]>([]);
+  /** The valid price being typed per item, so the tem preview and the 14-day band follow it before it is saved. */
+  const [drafts, setDrafts] = useState<Record<string, number | null>>({});
 
   if (appt.isPending) return <Shell><section className="wrap" style={{ paddingTop: "48px", paddingBottom: "72px" }}><p role="status">Đang tải lịch hẹn...</p></section></Shell>;
   if (appt.isError && !(appt.error instanceof ApiError && appt.error.status === 404)) {
@@ -72,6 +74,7 @@ export default function Quote() {
   const area = a.district_name ? ` · Khu vực: ${a.district_name}` : "";
   const inspector = a.inspector_name ? `Kiểm định viên: ${a.inspector_name}` : "ReFit đang xếp Kiểm định viên";
   const firstLive = passed.filter((l) => l.stage !== "withdrawn").map((l) => l.live_on).filter((d): d is string => !!d).sort()[0];
+  const declined = passed.length > 0 && passed.every((l) => l.stage === "withdrawn");
   const title = done ? "Kết quả kiểm định & thông báo phí" : a.status === "cancelled" ? "Lịch hẹn đã hủy" : "Lịch hẹn kiểm định sắp tới";
   const meta = done ? `Kiểm định ngày ${a.done_at ? date(a.done_at) : date(a.date)} · ${inspector}${area}` : `${inspector}${area}`;
   const [pillText, pillClass] =
@@ -80,16 +83,18 @@ export default function Quote() {
     : a.status === "confirmed" ? ["Đã xác nhận · Chờ kiểm định", "st-prep"]
     : feeItems.length ? ["Chờ bạn đồng ý phí", "st-red"]
     : passed.some((l) => l.stage === "live") ? ["Đã đồng ý · Đang bán", "st-wait"]
+    : declined ? ["Đã hủy · Không đăng bán", "st-prep"]
     : passed.length ? ["Đã xử lý xong", "st-done"] : ["Không có món đạt", "st-prep"];
   const steps: Step[] = [
     { label: "Đặt lịch", date: date(a.created_at), state: "done" },
     { label: "ReFit xác nhận", date: a.confirmed_at ? date(a.confirmed_at) : a.status === "new" ? "Đang chờ" : "", state: a.confirmed_at ? "done" : a.status === "new" ? "now" : "todo" },
     { label: "Kiểm định tại nhà", date: a.status === "cancelled" ? "Đã hủy" : done ? date(a.done_at ?? a.date) : fullDate(a.date), state: done ? "done" : a.status === "confirmed" ? "now" : "todo" },
-    { label: done ? "Chờ bạn đồng ý phí" : "Đồng ý phí", date: !done ? (a.status === "cancelled" ? "" : "Sau buổi kiểm định") : feeItems.length ? "Hiện tại" : firstLive ? date(firstLive) : "", state: !done ? "todo" : feeItems.length ? "now" : "done" },
+    { label: done ? "Chờ bạn đồng ý phí" : "Đồng ý phí", date: !done ? (a.status === "cancelled" ? "" : `Dự kiến ${date(a.date)}`) : feeItems.length ? "Hiện tại" : declined ? "Đã hủy đăng" : firstLive ? date(firstLive) : "", state: !done || declined ? "todo" : feeItems.length ? "now" : "done" },
     { label: "Đang bán", date: firstLive ? `${dayMonth(firstLive)} – ${date(addDays(firstLive, COMMIT_DAYS - 1))}` : a.status === "cancelled" ? "" : "Sau khi bạn đồng ý", state: firstLive && !feeItems.length ? "now" : "todo" },
   ];
   const other = (all.data ?? []).find((x) => x.code !== a.code && (x.status === "new" || x.status === "confirmed" || x.items.some((l) => l.stage === "fee")));
-  const bandItem = feeItems[0];
+  const bandItem = feeItems.find((l) => drafts[l.code]) ?? feeItems[0];
+  const temItem = passed.find((l) => drafts[l.code]) ?? passed.find((l) => l.stage !== "withdrawn");
 
   return (
     <Shell>
@@ -115,12 +120,12 @@ export default function Quote() {
     <section className="wrap" aria-labelledby="pass-h" style={{ paddingTop: "40px" }}>
     <h2 id="pass-h" className="sec-h">Món đạt tiêu chí <span>({passed.length} món)</span></h2>
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-    {passed.map((l) => <ItemTask key={l.code} l={l} justAccepted={accepted.includes(l.code)} onAccepted={() => setAccepted((s) => [...s, l.code])} />)}
+    {passed.map((l) => <ItemTask key={l.code} l={l} justAccepted={accepted.includes(l.code)} onAccepted={() => setAccepted((s) => [...s, l.code])} onDraft={(price) => setDrafts((d) => ({ ...d, [l.code]: price }))} />)}
     </div>
     </section>
     )}
 
-    {done && passed[0] && passed[0].stage !== "withdrawn" && <TemPreview l={passed[0]} a={a} />}
+    {done && temItem && <TemPreview l={temItem} a={a} draft={drafts[temItem.code] ?? null} />}
 
     {done && refused.length > 0 && (
     <section className="wrap" aria-labelledby="ref-h" style={{ paddingTop: "48px" }}>
@@ -141,7 +146,7 @@ export default function Quote() {
     </section>
     )}
 
-    {done && bandItem && <Commitment l={bandItem} />}
+    {done && bandItem && <Commitment l={bandItem} draft={drafts[bandItem.code] ?? null} />}
 
     {other && (
     <section className="wrap" aria-label="Lịch hẹn khác" style={{ paddingTop: "40px", paddingBottom: "72px" }}>
@@ -158,7 +163,7 @@ export default function Quote() {
 }
 
 /** One passed item: fee breakdown with accept, reprice and two-press withdraw. */
-function ItemTask({ l, justAccepted, onAccepted }: { l: Listing; justAccepted: boolean; onAccepted: () => void }) {
+function ItemTask({ l, justAccepted, onAccepted, onDraft }: { l: Listing; justAccepted: boolean; onAccepted: () => void; onDraft: (price: number | null) => void }) {
   const toast = useToast();
   const [photo, setPhoto] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -166,7 +171,9 @@ function ItemTask({ l, justAccepted, onAccepted }: { l: Listing; justAccepted: b
   const [tried, setTried] = useState(false);
   const [asking, setAsking] = useState(false);
   const editBtn = useRef<HTMLButtonElement>(null);
-  const closeEdit = () => { setEditing(false); requestAnimationFrame(() => editBtn.current?.focus()); };
+  const typePrice = (text: string) => { const price = parsePrice(text); setDraft(text); onDraft(priceError(price) ? null : price); };
+  const keep = () => { setAsking(false); refocus(`ask-${l.code}`); };
+  const closeEdit = () => { setEditing(false); onDraft(null); requestAnimationFrame(() => editBtn.current?.focus()); };
   const accept = useSellerAction(acceptFee, () => { onAccepted(); toast(`Món ${l.code} đã lên sàn.`); });
   const save = useSellerAction(reprice, (r) => { closeEdit(); toast(`Đã cập nhật giá bạn đặt: ${vnd(r.seller_price)}.`); });
   const drop = useSellerAction(withdraw, () => { setAsking(false); toast(`Đã hủy đăng món ${l.code}.`); });
@@ -209,7 +216,7 @@ function ItemTask({ l, justAccepted, onAccepted }: { l: Listing; justAccepted: b
   const single = l.refit_photo_ids.length <= 1;
   const photos = single
     ? CROPS.map((c) => ({ ...c, id: l.refit_photo_ids[0] ?? l.photo_ids[0] }))
-    : l.refit_photo_ids.map((id, i) => ({ caption: CAPTIONS[i] ?? `Ảnh ${i + 1}`, tf: "none", origin: "50% 50%", id }));
+    : l.refit_photo_ids.map((id, i) => ({ caption: photoName(l.refit_photo_slots[i], l.defects.length > 0), tf: "none", origin: "50% 50%", id }));
   const ph = photos[photo] ?? photos[0]!;
   const gradeView = l.grade ? GRADE[l.grade] : null;
   const onSave = (ev: FormEvent) => {
@@ -217,11 +224,11 @@ function ItemTask({ l, justAccepted, onAccepted }: { l: Listing; justAccepted: b
     if (!draftOk) { setTried(true); return; }
     if (!save.isPending) save.mutate({ code: l.code, price: n });
   };
-  const openEdit = () => { setEditing(true); setTried(false); setAsking(false); setDraft(String(l.seller_price)); refocus(`q-price-${l.code}`); };
+  const openEdit = () => { setEditing(true); setTried(false); setAsking(false); typePrice(String(l.seller_price)); refocus(`q-price-${l.code}`); };
   const esc = (f: () => void) => (ev: KeyboardEvent) => { if (ev.key === "Escape") f(); };
 
   return (
-    <>
+    <div>
     <article className="task" aria-labelledby={`item-${l.code}`}>
     <div className="task-media">
     <div className="pic q-main"><img alt={`${l.title} ${l.code}, ảnh ReFit chụp tại nhà người bán: ${ph.caption}`} src={imageUrl(ph.id)} style={{ transform: ph.tf, transformOrigin: ph.origin }} />{l.grade && <span className={`stamp g${l.grade}`} style={{ position: "absolute", top: "12px", left: "12px" }}>Hạng {l.grade}</span>}<span className="q-cap">{CAM}{ph.caption}</span></div>
@@ -253,9 +260,9 @@ function ItemTask({ l, justAccepted, onAccepted }: { l: Listing; justAccepted: b
     </div>
 
     {editing && (
-    <form className="edit rise" noValidate onSubmit={onSave} onKeyDown={esc(closeEdit)}>
+    <form id={`edit-${l.code}`} className="edit rise" noValidate onSubmit={onSave} onKeyDown={esc(closeEdit)}>
     <label className="label" htmlFor={`q-price-${l.code}`} style={{ margin: "0" }}>Nhập giá bạn đặt mới (₫)</label>
-    <input id={`q-price-${l.code}`} className="field num" inputMode="numeric" autoComplete="off" value={draft} onChange={(ev) => setDraft(ev.target.value.replace(/\D/g, ""))} aria-invalid={tf(tried && !draftOk)} aria-describedby={`q-price-hint-${l.code}`} />
+    <input id={`q-price-${l.code}`} className="field num" inputMode="numeric" autoComplete="off" value={draft} onChange={(ev) => typePrice(ev.target.value.replace(/\D/g, ""))} aria-invalid={tf(tried && !draftOk)} aria-describedby={`q-price-hint-${l.code}`} />
     {tried && !draftOk && <p className="err" role="alert" style={{ margin: "0" }}>{priceError(n)}</p>}
     <p id={`q-price-hint-${l.code}`} className="hint" style={{ margin: "0" }}>{isLive ? "Điều chỉnh giá không đặt lại đồng hồ cam kết bán trong 14 ngày." : "Khi đổi giá, hoa hồng ReFit, số tiền bạn nhận và giá đăng sẽ tự tính lại ngay."}</p>
     <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}><button type="submit" className="btn btn-ink" disabled={save.isPending}>Lưu giá mới</button><button type="button" className="btn btn-ghost" onClick={closeEdit}>Hủy sửa</button></div>
@@ -270,24 +277,26 @@ function ItemTask({ l, justAccepted, onAccepted }: { l: Listing; justAccepted: b
     {l.actions.includes("reprice") && <button type="button" ref={editBtn} className={`btn btn-ghost ${isFee ? "btn-lg" : ""}`} onClick={openEdit}>Sửa giá</button>}
     </div>
     {l.actions.includes("withdraw") && (asking ? (
-    <div className="confirm rise" role="alertdialog" aria-labelledby={`dc-${l.code}`} onKeyDown={esc(() => setAsking(false))}>
+    <div className="confirm rise" role="alertdialog" aria-labelledby={`dc-${l.code}`} onKeyDown={esc(keep)}>
     <p id={`dc-${l.code}`} style={{ margin: "0", fontSize: "14px", color: "#2D354C" }}>Bấm thêm một lần nữa để {isFee ? "hủy đăng bán" : "rút tin"} món {l.code}. Bạn không mất phí nào.</p>
-    <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}><button type="button" id={`dc-btn-${l.code}`} className="btn btn-danger" onClick={() => drop.mutate(l.code)} disabled={drop.isPending}>Xác nhận không đăng (bấm lần 2)</button><button type="button" className="btn btn-ghost" onClick={() => setAsking(false)}>Giữ lại</button></div>
+    <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}><button type="button" id={`dc-btn-${l.code}`} className="btn btn-danger" onClick={() => drop.mutate(l.code)} disabled={drop.isPending}>Xác nhận không đăng (bấm lần 2)</button><button type="button" className="btn btn-ghost" onClick={keep}>Giữ lại</button></div>
     </div>
-    ) : <button type="button" className="btn btn-quiet" onClick={() => { setAsking(true); refocus(`dc-btn-${l.code}`); }} style={{ alignSelf: "flex-start" }}>Không đăng nữa</button>)}
+    ) : <button type="button" id={`ask-${l.code}`} className="btn btn-quiet" onClick={() => { setAsking(true); refocus(`dc-btn-${l.code}`); }} style={{ alignSelf: "flex-start" }}>Không đăng nữa</button>)}
     </div>
     )}
     </div>
     </article>
-    {isFee && !editing && l.actions.includes("accept") && (
-    <div className="m-bar"><span style={{ minWidth: "0" }}><span style={{ display: "block", fontSize: "12px", color: "#4F5973" }}>Bạn nhận</span><strong className="num" style={{ display: "block", fontSize: "19px", lineHeight: "1.2", color: "#0E1635", whiteSpace: "nowrap" }}>{vnd(l.seller_gets)}</strong><span className="num" style={{ display: "block", fontSize: "12px", color: "#4F5973", whiteSpace: "nowrap" }}>Giá đăng {vnd(l.listed_price)}</span></span><button type="button" className="btn btn-ink" onClick={() => accept.mutate(l.code)} disabled={accept.isPending}>Đồng ý &amp; đăng bán</button></div>
+    {isFee && !asking && l.actions.includes("accept") && (
+    <div className="m-bar"><span style={{ minWidth: "0" }}><span style={{ display: "block", fontSize: "12px", color: "#4F5973" }}>Bạn nhận</span><strong className="num" style={{ display: "block", fontSize: "19px", lineHeight: "1.2", color: "#0E1635", whiteSpace: "nowrap" }}>{vnd(receive)}</strong><span className="num" style={{ display: "block", fontSize: "12px", color: "#4F5973", whiteSpace: "nowrap" }}>Giá đăng {vnd(listed)}</span></span>{editing
+    ? <button type="submit" form={`edit-${l.code}`} className="btn btn-ink" disabled={save.isPending}>Lưu giá mới</button>
+    : <button type="button" className="btn btn-ink" onClick={() => accept.mutate(l.code)} disabled={accept.isPending}>Đồng ý &amp; đăng bán</button>}</div>
     )}
-    </>
+    </div>
   );
 }
 
-function TemPreview({ l, a }: { l: Listing; a: Appointment }) {
-  const pill = l.stage === "fee" ? "Chờ bạn đồng ý phí" : l.stage === "live" ? "Đang bán" : "Đã bán";
+function TemPreview({ l, a, draft }: { l: Listing; a: Appointment; draft: number | null }) {
+  const pill = l.stage === "fee" ? "Chờ lên sàn" : l.stage === "live" ? "Đang bán" : "Đã bán";
   return (
     <section className="wrap" aria-labelledby="tem-h" style={{ paddingTop: "24px" }}>
     <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "stretch" }}>
@@ -306,7 +315,7 @@ function TemPreview({ l, a }: { l: Listing; a: Appointment }) {
     <div style={{ minWidth: "0" }}>{l.grade && <span className={`stamp g${l.grade}`}>Hạng {l.grade}</span>}<div style={{ fontSize: "18px", fontWeight: "800", lineHeight: "1.25", marginTop: "8px" }}>{l.title}</div><div className="num" style={{ fontSize: "13px", color: "#4F5973" }}>{l.code}</div></div>
     </div>
     <dl style={{ margin: "0", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "10px 16px", fontSize: "14px" }}>
-    <div><dt style={{ color: "#4F5973" }}>Giá đăng</dt><dd className="num" style={{ margin: "0", fontWeight: "700", whiteSpace: "nowrap" }}>{vnd(l.listed_price)}</dd></div>
+    <div><dt style={{ color: "#4F5973" }}>Giá đăng</dt><dd className="num" style={{ margin: "0", fontWeight: "700", whiteSpace: "nowrap" }}>{vnd(draft ? estimate(draft).listed : l.listed_price)}</dd></div>
     <div><dt style={{ color: "#4F5973" }}>Khu vực người bán</dt><dd style={{ margin: "0", fontWeight: "700" }}>{a.district_name}</dd></div>
     <div><dt style={{ color: "#4F5973" }}>Ngày kiểm định</dt><dd className="num" style={{ margin: "0", fontWeight: "700" }}>{l.inspected_on ? date(l.inspected_on) : ""}</dd></div>
     <div><dt style={{ color: "#4F5973" }}>Kiểm định viên</dt><dd style={{ margin: "0", fontWeight: "700" }}>{a.inspector_name}</dd></div>
@@ -322,9 +331,9 @@ function TemPreview({ l, a }: { l: Listing; a: Appointment }) {
 }
 
 /** The 14-day band, dated from today because the clock starts when the seller accepts. */
-function Commitment({ l }: { l: Listing }) {
+function Commitment({ l, draft }: { l: Listing; draft: number | null }) {
   const today = isoDate(new Date());
-  const e = estimate(l.seller_price);
+  const e = estimate(draft ?? l.seller_price);
   const d14 = addDays(today, COMMIT_DAYS - 1);
   const d15 = addDays(today, COMMIT_DAYS);
   return (
@@ -336,7 +345,7 @@ function Commitment({ l }: { l: Listing }) {
     <h2 id="ck-h" style={{ margin: "0", fontSize: "clamp(28px, 3vw, 40px)", lineHeight: "1.12", fontWeight: "800" }}>Lưu ý trước khi đồng ý đăng bán</h2>
     </div>
     <div style={{ background: "#FFFFFF", color: "#0E1635", borderRadius: "16px", padding: "22px 24px", display: "flex", flexDirection: "column", gap: "12px" }}>
-    <div role="img" aria-label={`Ngày 1 đến 14 (${dayMonth(today)} đến ${dayMonth(d14)}) hoa hồng ${vnd(l.base_commission)}; từ ngày 15 (${dayMonth(d15)}) hoa hồng giảm còn ${vnd(e.lateCommission)}`} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+    <div role="img" aria-label={`Ngày 1 đến 14 (${dayMonth(today)} đến ${dayMonth(d14)}) hoa hồng ${vnd(e.commission)}; từ ngày 15 (${dayMonth(d15)}) hoa hồng giảm còn ${vnd(e.lateCommission)}`} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(21, minmax(0, 1fr))", gap: "3px" }}>
     <span className="q-brk" style={{ gridColumn: "1 / 15", color: "#1E3AC8" }}>Ngày 1–14</span>
     <span className="q-brk" style={{ gridColumn: "15 / 22", color: "#006B46" }}>Từ ngày 15</span>
@@ -346,11 +355,11 @@ function Commitment({ l }: { l: Listing }) {
     </div>
     <div className="q-dkey">
     <span><strong className="num">Ngày 1 · {dayMonth(today)}</strong>Hôm nay, nếu bạn đồng ý</span>
-    <span style={{ textAlign: "center" }}><strong className="num">Ngày 14 · {dayMonth(d14)}</strong>Hết cam kết · hoa hồng <span className="num">{vnd(l.base_commission)}</span></span>
+    <span style={{ textAlign: "center" }}><strong className="num">Ngày 14 · {dayMonth(d14)}</strong>Hết cam kết · hoa hồng <span className="num">{vnd(e.commission)}</span></span>
     <span style={{ textAlign: "right" }}><strong className="num">Từ ngày 15 · {dayMonth(d15)}</strong>Hoa hồng còn <span className="num">{vnd(e.lateCommission)}</span></span>
     </div>
     </div>
-    <p className="calc-get">Bán từ ngày 15: bạn nhận <span className="num">{vnd(e.lateGets)}</span> thay vì <span className="num">{vnd(e.receive)}</span>. Giá đăng vẫn là <span className="num">{vnd(l.listed_price)}</span>.</p>
+    <p className="calc-get">Bán từ ngày 15: bạn nhận <span className="num">{vnd(e.lateGets)}</span> thay vì <span className="num">{vnd(e.receive)}</span>. Giá đăng vẫn là <span className="num">{vnd(e.listed)}</span>.</p>
     </div>
     </div>
     <ul style={{ flex: "1 1 360px", minWidth: "0", listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "18px" }}>
@@ -373,7 +382,9 @@ function Visit({ a }: { a: Appointment }) {
   const [slot, setSlot] = useState<Slot | "">("");
   const [tried, setTried] = useState(false);
   const [asking, setAsking] = useState(false);
-  const move = useSellerAction(reschedule, (r) => { setOpen(false); toast(`Đã đổi lịch hẹn sang ${fullDate(r.date)} · ${r.slot_hours}.`); });
+  const closeForm = () => { setOpen(false); refocus("rs-btn"); };
+  const keep = () => { setAsking(false); refocus("cc-ask"); };
+  const move = useSellerAction(reschedule, (r) => { closeForm(); toast(`Đã đổi lịch hẹn sang ${fullDate(r.date)} · ${r.slot_hours}.`); });
   const cancel = useSellerAction(cancelAppt, () => { setAsking(false); toast(`Đã hủy lịch hẹn ${a.code}.`); });
   const today = isoDate(new Date());
   const days = [1, 2, 3].map((n) => addDays(today, n));
@@ -423,7 +434,7 @@ function Visit({ a }: { a: Appointment }) {
     </dl>
 
     {open && (
-    <form className="edit rise" noValidate onSubmit={onSave} onKeyDown={esc(() => setOpen(false))} aria-labelledby="rs-h">
+    <form className="edit rise" noValidate onSubmit={onSave} onKeyDown={esc(closeForm)} aria-labelledby="rs-h">
     <h3 id="rs-h" style={{ margin: "0", fontSize: "17px", fontWeight: "800" }}>Chọn thời gian kiểm định mới</h3>
     <fieldset style={{ border: "0", margin: "0", padding: "0", minWidth: "0" }}><legend className="label">Ngày mới</legend>
     <div className="wrap-chips" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>{days.map((d) => (<Fragment key={d}><button type="button" className="chip" aria-pressed={tf(day === d)} onClick={() => setDay(d)}>{weekday(d)}, {dayMonth(d)}</button></Fragment>))}</div>
@@ -432,19 +443,19 @@ function Visit({ a }: { a: Appointment }) {
     <div className="wrap-chips" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>{SLOT_ORDER.map((s, i) => (<Fragment key={s}><button type="button" className="chip num" aria-pressed={tf(slot === s)} onClick={() => setSlot(s)}>{SLOTS[i]}</button></Fragment>))}</div>
     </fieldset>
     {tried && (!day || !slot) && <p className="err" role="alert" style={{ margin: "0" }}>Vui lòng chọn đầy đủ ngày và khung giờ mới.</p>}
-    <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}><button type="submit" className="btn btn-ink" disabled={move.isPending}>Xác nhận đổi lịch</button><button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Đóng</button></div>
+    <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}><button type="submit" className="btn btn-ink" disabled={move.isPending}>Xác nhận đổi lịch</button><button type="button" className="btn btn-ghost" onClick={closeForm}>Đóng</button></div>
     </form>
     )}
 
     {!open && (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-    {a.actions.includes("reschedule") && <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}><button type="button" className="btn btn-ink btn-lg" onClick={() => { setOpen(true); setTried(false); setAsking(false); setDay(""); setSlot(""); }}>Đổi lịch hẹn</button></div>}
+    {a.actions.includes("reschedule") && <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}><button type="button" id="rs-btn" className="btn btn-ink btn-lg" onClick={() => { setOpen(true); setTried(false); setAsking(false); setDay(""); setSlot(""); }}>Đổi lịch hẹn</button></div>}
     {a.actions.includes("cancel") && (asking ? (
-    <div className="confirm rise" role="alertdialog" aria-labelledby="cc-h" onKeyDown={esc(() => setAsking(false))}>
+    <div className="confirm rise" role="alertdialog" aria-labelledby="cc-h" onKeyDown={esc(keep)}>
     <p id="cc-h" style={{ margin: "0", fontSize: "14px", color: "#2D354C" }}>Bấm lại để hủy lịch hẹn {a.code}. Hủy lịch hoàn toàn miễn phí.</p>
-    <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}><button type="button" id="cc-btn" className="btn btn-danger" onClick={() => cancel.mutate(a.code)} disabled={cancel.isPending}>Xác nhận hủy lịch (bấm lần 2)</button><button type="button" className="btn btn-ghost" onClick={() => setAsking(false)}>Giữ lại</button></div>
+    <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}><button type="button" id="cc-btn" className="btn btn-danger" onClick={() => cancel.mutate(a.code)} disabled={cancel.isPending}>Xác nhận hủy lịch (bấm lần 2)</button><button type="button" className="btn btn-ghost" onClick={keep}>Giữ lại</button></div>
     </div>
-    ) : <button type="button" className="btn btn-quiet" onClick={() => { setAsking(true); refocus("cc-btn"); }} style={{ alignSelf: "flex-start" }}>Hủy lịch hẹn</button>)}
+    ) : <button type="button" id="cc-ask" className="btn btn-quiet" onClick={() => { setAsking(true); refocus("cc-btn"); }} style={{ alignSelf: "flex-start" }}>Hủy lịch hẹn</button>)}
     </div>
     )}
     </div>

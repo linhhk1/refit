@@ -136,7 +136,7 @@ export default function Partner() {
       hasDef: !!l.grade && it.stage !== "withdrawn",
       defText: l.defects.length ? "Lỗi đã ghi nhận: " + l.defects.join(", ") : "Không có lỗi nào được ghi nhận", defColor: l.defects.length ? "#2D354C" : "#006B46",
       inCombo: !!comboCode && it.stage === "live",
-      comboText: comboCode ? `Đang có trong ${GROUPS[l.group].label} ${comboCode} (ReFit ghép)` : "",
+      comboText: comboCode ? `Đang có trong ${GROUPS[l.group].label} ${comboCode}${l.refit_combo_codes.includes(comboCode) ? " (ReFit ghép)" : ""}` : "",
       isLive: it.stage === "live", isSold: it.stage === "sold", isInspect: it.stage === "inspect", isRefused: it.stage === "refused", isPaid: it.stage === "paid", isOff: it.stage === "withdrawn",
       shots: it.listings.map((x) => ({ img: imageUrl(x.photo_ids[0]), title: x.title })),
       visit: appt && it.stage === "inspect" ? appt : null,

@@ -16,7 +16,7 @@ import { GRADE, type Grade, type Tone } from "../lib/status";
 import { isBulky } from "../lib/size";
 import { parseSize, sizeChanges, sizeText, type SizeText } from "./admin/measure";
 import { gradeOf, type Mark } from "./admin/qcGrade";
-import { adminKey, longDate, useFail, useRefreshAdmin, useRole, type S } from "./admin/shared";
+import { adminKey, longDate, photoIn, useFail, useRefreshAdmin, useRole, type S } from "./admin/shared";
 import "./AdminQC.css";
 
 type Board = S["InspectionBoard"];
@@ -65,7 +65,7 @@ const HINTS = [
   "Đủ ngăn, kệ, nắp, thanh treo hoặc ốc đi kèm để sử dụng bình thường.",
 ];
 const MEASURES: [keyof SizeText, string][] = [["length_cm", "Dài (cm)"], ["width_cm", "Rộng (cm)"], ["height_cm", "Cao (cm)"], ["weight_kg", "Cân nặng (kg)"]];
-const SLOTS: [string, string][] = [["Toàn cảnh", "Thấy đủ dáng món đồ"], ["Mặt trước", "Chính diện bề mặt dùng chính"], ["Cận lỗi đã ghi", "Rõ từng lỗi đã ghi nhận"], ["Nhãn và kích thước", "Tem hãng hoặc thước đo"]];
+const SLOTS: [string, string, S["PhotoSlot"]][] = [["Toàn cảnh", "Thấy đủ dáng món đồ", "overview"], ["Mặt trước", "Chính diện bề mặt dùng chính", "front"], ["Cận lỗi đã ghi", "Rõ từng lỗi đã ghi nhận", "defect"], ["Nhãn và kích thước", "Tem hãng hoặc thước đo", "label"]];
 const REASONS = [
   "Lỗi kết cấu nặng (khung gãy, chân gãy, nứt chịu lực)",
   "Mối mọt đang hoạt động hoặc ẩm mốc nặng",
@@ -202,14 +202,16 @@ export default function AdminQC() {
     go(listing.code);
     refresh();
   };
-  const refitPhotos = photos.filter((p): p is string => !!p);
+  // Each photo goes with its slot: an empty slot must not shift the ones after it.
+  const taken = photos.flatMap((id, i) => (id ? [{ id, slot: SLOTS[i]![2] }] : []));
+  const refitPhotos = { refit_photo_ids: taken.map((p) => p.id), refit_photo_slots: taken.map((p) => p.slot) };
   const send = useMutation({
     mutationFn: (code: string) =>
       api.put<Listing>(`/admin/listings/${code}/inspection`, {
         checklist: marks,
         defects: defIdx.map((i) => notes[i]!.trim()),
         cleaned: draft.cleaned,
-        refit_photo_ids: refitPhotos,
+        ...refitPhotos,
         ...(measured && cur ? sizeChanges(cur.item, measured) : {}),
       } satisfies S["InspectionIn"]),
     onSuccess: (listing, code) => {
@@ -220,10 +222,20 @@ export default function AdminQC() {
   });
   const refuseMut = useMutation({
     mutationFn: ({ code, reason }: { code: string; reason: string }) =>
-      api.post<Listing>(`/admin/listings/${code}/refuse`, { reason, checklist: marks, refit_photo_ids: refitPhotos } satisfies S["RefuseIn"]),
+      api.post<Listing>(`/admin/listings/${code}/refuse`, { reason, checklist: marks, ...refitPhotos } satisfies S["RefuseIn"]),
     onSuccess: (listing, { code }) => landed(code)(listing),
     onError: fail,
   });
+
+  const print = useMutation({
+    mutationFn: (code: string) => api.post<Listing>(`/admin/listings/${code}/tem`),
+    onSuccess: (listing) => {
+      client.setQueryData<Board>(BOARD_KEY, (b) => b && { ...b, appointments: b.appointments.map((a) => ({ ...a, items: a.items.map((i) => (i.code === listing.code ? listing : i)) })) });
+      toast(`Đã gửi lệnh in Tem kiểm định QR ${listing.tem_code} · Hạng ${grade}.`);
+    },
+    onError: fail,
+  });
+  const canPrint = grade !== null && grade !== "X";
 
   const onSend = () => {
     if (!cur) return;
@@ -521,7 +533,12 @@ export default function AdminQC() {
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 {!fails && canInspect && <button type="button" className="btn btn-ink btn-lg" onClick={onSend} disabled={send.isPending} style={{ width: "100%" }}>{send.isPending ? "Đang gửi…" : "Gửi kết quả và phí cho người bán"}</button>}
                 {canRefuse && <button type="button" className={`btn ${fails ? "btn-lg a-danger-on" : "a-quiet"}`} onClick={openRefuse} style={{ width: "100%" }}>Từ chối đăng</button>}
-                {!fails && <p style={{ margin: "0", fontSize: "13px", color: "#4F5973", textAlign: "center" }}>Mã RF và tem QR được cấp khi gửi kết quả.</p>}
+                {!fails && canInspect && (
+                  <>
+                    <button type="button" className="btn a-quiet" aria-disabled={!canPrint} aria-describedby="qc-print-h" onClick={() => canPrint && !print.isPending && print.mutate(item.code)} style={{ width: "100%" }}>{PRINTER}In tem QR</button>
+                    <p id="qc-print-h" style={{ margin: "0", fontSize: "13px", color: "#4F5973", textAlign: "center" }}>{!canPrint ? "In tem QR khi đã chấm đủ 10 tiêu chí." : `${item.tem_code ? `Tem in sẵn mã ${item.tem_code}.` : "Mã RF được cấp khi in tem."} Người bán vẫn cần đồng ý phí.`}</p>
+                  </>
+                )}
               </div>
             )}
 
@@ -569,9 +586,9 @@ export default function AdminQC() {
             <div style={{ flex: "1 1 320px", minWidth: "0", display: "flex", flexDirection: "column", gap: "16px" }}>
               <div className="pic" style={{ aspectRatio: "4 / 3", borderRadius: "16px", maxWidth: "520px" }}>{(item.refit_photo_ids[0] ?? sellerPhoto) && <img alt={`${item.title} ${item.code}, ảnh ReFit chụp tại nhà người bán`} src={imageUrl(item.refit_photo_ids[0] ?? sellerPhoto)} />}</div>
               <ul aria-label="Ảnh ReFit gửi kèm kết quả" style={{ listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "8px", maxWidth: "520px" }}>
-                {SLOTS.map(([label], i) => (
-                  <li key={label} style={{ minWidth: "0" }}>
-                    <div className="pic" style={{ aspectRatio: "1 / 1", borderRadius: "10px" }}>{item.refit_photo_ids[i] && <img alt={`Ảnh ReFit: ${label} · ${item.code}`} src={imageUrl(item.refit_photo_ids[i])} />}</div>
+                {SLOTS.filter(([, , slot]) => photoIn(item, slot)).map(([label, , slot]) => (
+                  <li key={slot} style={{ minWidth: "0" }}>
+                    <div className="pic" style={{ aspectRatio: "1 / 1", borderRadius: "10px" }}><img alt={`Ảnh ReFit: ${label} · ${item.code}`} src={imageUrl(photoIn(item, slot))} /></div>
                     <span style={{ display: "block", marginTop: "4px", fontSize: "12px", lineHeight: "1.3", color: "#2D354C" }}>{label}</span>
                   </li>
                 ))}

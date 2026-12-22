@@ -102,6 +102,9 @@ function OrderCard({ o }: { o: Order }) {
   const fail = useFail();
   const refresh = useRefreshAdmin();
   const [cancelAsk, setCancelAsk] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelTried, setCancelTried] = useState(false);
+  const cancelErr = cancelTried && !cancelReason.trim();
   const couriers = useCouriers().data ?? [];
   const assignedId = String(o.courier_id ?? "");
   const [pickedCourier, setPickedCourier] = useState<string | null>(null);
@@ -120,6 +123,11 @@ function OrderCard({ o }: { o: Order }) {
     if (!confirming) return patch.mutate({ action: next.action });
     if (!courierSel) return setCourierTried(true);
     patch.mutate({ action: "confirm", courier_id: Number(courierSel) });
+  };
+
+  const cancel = () => {
+    setCancelTried(true);
+    if (cancelReason.trim()) patch.mutate({ action: "cancel", cancel_reason: cancelReason.trim() });
   };
 
   const patch = useMutation({
@@ -147,13 +155,17 @@ function OrderCard({ o }: { o: Order }) {
   const retText = windowOpen
     ? `Còn ${o.return_days_left} ngày · đến ${o.return_until ? dayMonth(o.return_until) : ""}${openReturn ? ` (có ${openReturn.return_code})` : ""}`
     : o.completed ? `Đã đóng · đổi trả ${o.return_until ? dayMonth(o.return_until) : ""}` : o.status === "cancelled" ? "Không áp dụng" : "Mở sau khi giao thành công";
-  const notes = o.lines.flatMap((l) => {
-    if (!l.return_code) return [];
-    if (l.return_status === "new") return [`Tạm giữ phần tiền của ${l.listing.code} do đang xem xét ${l.return_code}.`];
+  const underReview = o.lines.filter((l) => l.return_status === "new");
+  const heldNote = [
+    ...underReview.map((l) => `Tạm giữ phần tiền của ${l.listing.code} do đang xem xét ${l.return_code}`),
+    ...o.lines.flatMap((l) => (l.payout_on && l.return_status !== "new" ? [`${l.listing.code} dự kiến chi trả ${dayMonth(l.payout_on)}`] : [])),
+  ].join("; ");
+  const notes = underReview.length ? [`${heldNote}.`] : [];
+  notes.push(...o.lines.flatMap((l) => {
     if (l.return_status === "accepted") return [`${l.return_code} đã chấp nhận, chờ Giao vận thu hồi ${l.listing.code}.`];
     if (l.return_status === "refunded") return [`Đã hoàn tiền ${l.listing.code} theo ${l.return_code}.`];
     return [];
-  });
+  }));
 
   return (
     <article className="card card-pad" style={{ padding: "20px", display: "flex", flexWrap: "wrap", gap: "20px 28px" }} aria-label={`Đơn ${o.code}`}>
@@ -174,7 +186,7 @@ function OrderCard({ o }: { o: Order }) {
 
       <div style={{ flex: "1.4 1 360px", minWidth: "0", display: "flex", flexDirection: "column", gap: "16px" }}>
         {stage === "cancelled" ? (
-          <div style={{ display: "flex", gap: "10px", alignItems: "center", background: "#F2F4F3", borderRadius: "12px", padding: "12px 14px", fontSize: "14px" }}>{I.cross}<span><strong>Đã hủy{o.cancelled_at ? ` ${dayMonth(o.cancelled_at)}` : ""}.</strong> Các món chưa giao đã mở lại Đang bán.</span></div>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", background: "#F2F4F3", borderRadius: "12px", padding: "12px 14px", fontSize: "14px" }}>{I.cross}<span><strong>Đã hủy{o.cancelled_at ? ` ${dayMonth(o.cancelled_at)}` : ""}.</strong>{o.cancel_reason ? ` Lý do: ${o.cancel_reason}${/[.!?]$/.test(o.cancel_reason) ? "" : "."}` : ""} Các món chưa giao đã mở lại Đang bán.</span></div>
         ) : (
           <Timeline label={`Tiến trình đơn ${o.code}`} steps={stepsAt(STEPS, STEP_AT[stage], stage === "completed")} />
         )}
@@ -222,9 +234,12 @@ function OrderCard({ o }: { o: Order }) {
         {canCancel && (cancelAsk ? (
           <div role="group" aria-label="Xác nhận hủy đơn hàng" style={{ border: "1.5px solid #B91C2E", borderRadius: "12px", padding: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
             <strong style={{ fontSize: "14px" }}>Xác nhận hủy đơn hàng</strong>
-            <span style={{ fontSize: "13px", color: "#2D354C" }}>Hủy đơn sẽ mở lại trạng thái Đang bán cho các món chưa giao. Báo người mua lý do qua điện thoại trước khi hủy.</span>
+            <span style={{ fontSize: "13px", color: "#2D354C" }}>Hủy đơn sẽ mở lại trạng thái Đang bán cho các món chưa giao. Nhập lý do hủy để lưu lịch sử.</span>
+            <label className="sr" htmlFor={`cn-${o.code}`}>Lý do hủy đơn</label>
+            <input id={`cn-${o.code}`} className="field" value={cancelReason} maxLength={300} onChange={(ev) => setCancelReason(ev.target.value)} placeholder="Lý do hủy đơn" aria-invalid={cancelErr} />
+            {cancelErr && <div className="err" role="alert" style={{ margin: "0" }}>Nhập lý do hủy trước khi xác nhận.</div>}
             <div style={{ display: "flex", gap: "8px" }}>
-              <button type="button" className="btn btn-sm a-del" disabled={patch.isPending} onClick={() => patch.mutate({ action: "cancel" })}>Xác nhận hủy</button>
+              <button type="button" className="btn btn-sm a-del" disabled={patch.isPending} onClick={cancel}>Xác nhận hủy</button>
               <button type="button" className="btn btn-text btn-sm" onClick={() => setCancelAsk(false)}>Quay lại</button>
             </div>
           </div>

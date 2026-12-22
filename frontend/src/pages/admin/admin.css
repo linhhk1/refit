@@ -114,7 +114,13 @@
 .rf[data-page="admin"] .opt[data-off="true"]{opacity:.55;cursor:not-allowed}
 .rf[data-page="admin"] .opt input{width:18px;height:18px;margin:2px 0 0;accent-color:#1E3AC8;flex:none}
 /* Builder candidate tiles */
+/* Builder candidate tiles */
+.rf[data-page="admin"] .pick{position:relative;display:flex;flex-direction:column;border:2px solid #D9E0EA;border-radius:12px;overflow:hidden;background:#FFFFFF;cursor:pointer}
+.rf[data-page="admin"] .pick:hover{border-color:#65708A}
+.rf[data-page="admin"] .pick[data-on="true"]{border-color:#1E3AC8;box-shadow:0 0 0 3px #D6E2FC}
+.rf[data-page="admin"] .pick input{position:absolute;top:8px;right:8px;width:22px;height:22px;accent-color:#1E3AC8;z-index:1;margin:0}
 .rf[data-page="admin"] .mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:#FFFFFF}
+.rf[data-page="admin"] .mosaic .pic{aspect-ratio:16/9}
 /* Rule list */
 .rf[data-page="admin"] .rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .rf[data-page="admin"] .rules li{display:flex;gap:8px;align-items:center}
@@ -180,6 +186,7 @@
 .rf[data-page="admin"] .l-sel select{width:100%}
 .rf[data-page="admin"] .todo-act{flex:1 1 100%;justify-content:space-between}
 .rf[data-page="admin"] .todo-txt{flex:1 1 180px!important}
+.rf[data-page="admin"] .a-search{flex:1 1 100%!important}
 .rf[data-page="admin"] .card-pad{padding:16px!important}
 .rf[data-page="admin"] .cal{grid-template-columns:44px repeat(7,minmax(0,1fr));gap:3px}
 .rf[data-page="admin"] .cal-h{font-size:12px;padding:4px 0}
@@ -189,6 +196,7 @@
 .rf[data-page="admin"] .cal-c[data-on]:not([data-on=""])::after{content:"";width:8px;height:8px;border-radius:999px;background:currentColor}
 .rf[data-page="admin"] .tl>li{font-size:12px}
 .rf[data-page="admin"] .ev{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.rf[data-page="admin"] .picks{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .rf[data-page="admin"] .calc-row dd{font-size:17px}
 .rf[data-page="admin"] .calc-total dd{font-size:19px}
 .rf[data-page="admin"] .hdr-staff{display:none!important}

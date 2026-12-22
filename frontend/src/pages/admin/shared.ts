@@ -109,5 +109,15 @@ export function useParam(name: string, fallback: string): [string, (value: strin
   return [params.get(name) ?? fallback, set];
 }
 
+/** The three visit, delivery and pickup slots. */
+export const SLOTS: readonly { key: S["Slot"]; label: string }[] = [
+  { key: "morning", label: "8:00–11:00" },
+  { key: "afternoon", label: "13:00–16:00" },
+  { key: "evening", label: "18:00–21:00" },
+];
+
+/** ReFit's photo of one kind, "Cận lỗi đã ghi" for example, or none when it was not taken. */
+export const photoIn = (l: S["SellerListing"], slot: S["PhotoSlot"]) => l.refit_photo_ids[l.refit_photo_slots.indexOf(slot)];
+
 /** "Phố Dịch Vọng" + "Cầu Giấy" → "Phố Dịch Vọng, Cầu Giấy"; an address that already names its district stays as is. */
 export const withDistrict = (address: string, district: string) => (address.includes(district) ? address : `${address}, ${district}`);

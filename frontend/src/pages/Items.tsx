@@ -85,7 +85,7 @@ export default function Items() {
   const loading = listingsQuery.isPending;
 
   return (
-    <StoreLayout page="items" title="Món lẻ đang lên sàn | Pre-loved ReFit">
+    <StoreLayout page="items" title="Món lẻ đã kiểm định | Pre-loved ReFit">
       <main id="noi-dung">
         <section aria-labelledby="items-h" className="page-top" style={{ maxWidth: "1280px", margin: "0 auto", padding: "44px 24px 0" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px 40px", alignItems: "flex-end", justifyContent: "space-between" }}>

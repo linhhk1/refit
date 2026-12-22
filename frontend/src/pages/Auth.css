@@ -55,10 +55,22 @@
 [data-page="auth"] .pv-card{background:#FFFFFF;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
 [data-page="auth"] .row-img{display:flex;gap:12px;align-items:flex-start;min-width:0}
 [data-page="auth"] .row-img>.pic{width:92px;height:69px;flex:none;border-radius:10px}
+[data-page="auth"] .row-img>.pic.sq{width:64px;height:64px}
 [data-page="auth"] .facts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 [data-page="auth"] .facts li{background:#FFFFFF;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;min-width:0}
 [data-page="auth"] .facts strong{font-size:22px;font-weight:800;color:#1E3AC8;line-height:1.15}
 [data-page="auth"] .facts span{font-size:13px;color:#4F5973}
+/* Order tracker in the buyer preview */
+[data-page="auth"] .trk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+[data-page="auth"] .trk li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:12px;line-height:1.3;color:#4F5973;padding:0 2px;min-width:0}
+[data-page="auth"] .trk li::before{content:"";position:absolute;top:11px;left:-50%;right:50%;height:3px;background:#D9E0EA}
+[data-page="auth"] .trk li:first-child::before{display:none}
+[data-page="auth"] .trk li.done::before,[data-page="auth"] .trk li.now::before{background:#1E3AC8}
+[data-page="auth"] .trk-dot{position:relative;z-index:1;width:24px;height:24px;border-radius:999px;background:#FFFFFF;border:2px solid #C3CEDF;display:flex;align-items:center;justify-content:center;color:#FFFFFF}
+[data-page="auth"] .trk li.done .trk-dot{background:#1E3AC8;border-color:#1E3AC8}
+[data-page="auth"] .trk li.now .trk-dot{border-color:#1E3AC8;box-shadow:0 0 0 4px #D6E2FC}
+[data-page="auth"] .trk li.now .trk-dot::after{content:"";width:10px;height:10px;border-radius:999px;background:#1E3AC8}
+[data-page="auth"] .trk li.now{color:#0E1635;font-weight:700}
 /* 14-day / 7-day bars */
 [data-page="auth"] .bar{position:relative;height:10px;border-radius:999px;background:#E9EEF5;overflow:hidden}
 [data-page="auth"] .bar-late{position:absolute;top:0;bottom:0;left:66.667%;right:0;background:#C9F0DE;border-left:2px solid #FFFFFF}

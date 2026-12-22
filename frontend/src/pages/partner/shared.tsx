@@ -32,7 +32,7 @@ export const errorText = (error: unknown) => (error instanceof ApiError ? error.
  * A seller action against the API. On success every seller query refetches (a listing change moves the
  * overview, the appointment and the payouts alike); on failure the error goes to the toast.
  */
-export function useSellerAction<T, R>(fn: (vars: T) => Promise<R>, onSuccess?: (result: R, vars: T) => void) {
+export function useSellerAction<T, R>(fn: (vars: T) => Promise<R>, onSuccess?: (result: R, vars: T) => void, onError?: (e: Error) => void) {
   const queryClient = useQueryClient();
   const toast = useToast();
   return useMutation({
@@ -41,7 +41,7 @@ export function useSellerAction<T, R>(fn: (vars: T) => Promise<R>, onSuccess?: (
       await queryClient.invalidateQueries({ queryKey: SELLER });
       onSuccess?.(result, vars);
     },
-    onError: (e) => toast(errorText(e)),
+    onError: onError ?? ((e) => toast(errorText(e))),
   });
 }
 
@@ -49,7 +49,7 @@ export const acceptFee = (code: string) => api.post<Listing[]>(`/me/listings/${c
 export const reprice = ({ code, price }: { code: string; price: number }) => api.post<Listing>(`/me/listings/${code}/reprice`, { seller_price: price });
 export const withdraw = (code: string) => api.post<Listing[]>(`/me/listings/${code}/withdraw`);
 
-export const BANK: Record<BankCode, string> = { VCB: "Vietcombank", TCB: "Techcombank", MB: "MB Bank", BIDV: "BIDV", AGR: "Agribank" };
+export const BANK: Record<BankCode, string> = { VCB: "Vietcombank", TCB: "Techcombank", MB: "MB Bank", BIDV: "BIDV", AGR: "Agribank", CTG: "VietinBank" };
 
 const WEEKDAY = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];

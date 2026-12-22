@@ -5,10 +5,10 @@ import re
 from collections import Counter
 from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
@@ -18,6 +18,8 @@ from app.items import DISTRICT_NAMES, District, Group, combo_ok
 from app.listings import (
     ComboDetail,
     combo_detail,
+    combo_live_items,
+    get_any_combo,
     get_combo,
     get_listing,
     locked_ids,
@@ -43,6 +45,7 @@ from app.market import (
     PayoutAccount,
     PayoutAction,
     PayoutStatus,
+    PhotoSlot,
     Return,
     ReturnStatus,
 )
@@ -59,6 +62,7 @@ from app.seller import (
     check_size,
     get_appointment,
     payout_row,
+    record_transfer,
     seller_listing,
 )
 from app.users import (
@@ -153,19 +157,26 @@ def admin_listings(user: StaffUser, db: Db, status: ListingStatus | None = None)
     return [admin_listing(db, li, actor_of(user), locked) for li in db.scalars(query)]
 
 
-class ComboIn(BaseModel):
+class ComboPatch(BaseModel):
     name: str
-    group: Group
     listing_codes: list[str]
+
+
+class ComboIn(ComboPatch):
+    group: Group
     image_id: str | None = None
 
 
-@router.post("/combos", status_code=201)
-def create_combo(body: ComboIn, user: ListingsUser, db: Db) -> ComboDetail:
-    """ReFit ghép: live single listings that suit each other, under the same combo rule buyers meet."""
-    if not body.name.strip():
-        raise HTTPException(400, "Nhập tên combo.")
-    items = [get_listing(db, code) for code in body.listing_codes]
+class AdminCombo(ComboDetail):
+    active: bool  # False: "Đã tạm gỡ", hidden from buyers
+
+
+def admin_combo(db: Session, combo: Combo) -> AdminCombo:
+    return AdminCombo(**combo_detail(db, combo).model_dump(), active=combo.active)
+
+
+def check_combo_items(db: Session, group: Group, items: list[Listing]) -> None:
+    """What a combo on sale is made of: live single listings that keep the combo rule."""
     if len({i.id for i in items}) != len(items):
         raise HTTPException(400, "Mỗi món chỉ chọn một lần.")
     locked = locked_ids(db)
@@ -174,8 +185,29 @@ def create_combo(body: ComboIn, user: ListingsUser, db: Db) -> ComboDetail:
             raise HTTPException(409, f"{item.code} không còn đang bán.")
         if item.id in locked:
             raise HTTPException(409, f"{item.code} chỉ bán cả bộ.")
-    if not combo_ok(body.group, [i.item_type for i in items]):
+    if not combo_ok(group, [i.item_type for i in items]):
         raise HTTPException(400, "Combo cần đủ món chính và ít nhất 3 món cùng nhóm.")
+
+
+def check_refit_combo(combo: Combo) -> None:
+    if combo.source == ComboSource.seller_set:
+        raise HTTPException(409, "Bộ của người bán chỉ người bán đổi hoặc rút được.")
+
+
+@router.get("/combos")
+def admin_combos(user: StaffUser, db: Db) -> list[AdminCombo]:
+    """On sale, off sale or short of an item; a combo with nothing left to sell is history."""
+    combos = db.scalars(select(Combo).order_by(Combo.code))
+    return [admin_combo(db, c) for c in combos if combo_live_items(c)]
+
+
+@router.post("/combos", status_code=201)
+def create_combo(body: ComboIn, user: ListingsUser, db: Db) -> ComboDetail:
+    """ReFit ghép: live single listings that suit each other, under the same combo rule buyers meet."""
+    if not body.name.strip():
+        raise HTTPException(400, "Nhập tên combo.")
+    items = [get_listing(db, code) for code in body.listing_codes]
+    check_combo_items(db, body.group, items)
     combo = Combo(
         code=codes.issue_combo(db, body.group),
         group=body.group,
@@ -190,12 +222,39 @@ def create_combo(body: ComboIn, user: ListingsUser, db: Db) -> ComboDetail:
     return combo_detail(db, combo)
 
 
+@router.patch("/combos/{code}")
+def update_combo(code: str, body: ComboPatch, user: ListingsUser, db: Db) -> AdminCombo:
+    """Chỉnh món trong combo. A combo that is off sale stays off until it is reopened."""
+    combo = get_any_combo(db, code)
+    check_refit_combo(combo)
+    if not body.name.strip():
+        raise HTTPException(400, "Nhập tên combo.")
+    items = [get_listing(db, c) for c in body.listing_codes]
+    check_combo_items(db, combo.group, items)
+    combo.name = body.name.strip()
+    if {i.id for i in items} != {ci.listing_id for ci in combo.items}:
+        combo.image_id = None  # the picture shows the old items
+    combo.items = [ComboItem(position=i, listing=item) for i, item in enumerate(items)]
+    db.commit()
+    return admin_combo(db, combo)
+
+
+@router.post("/combos/{code}/reopen")
+def reopen_combo(code: str, user: ListingsUser, db: Db) -> AdminCombo:
+    """Mở bán lại: its items may have sold since, so the combo rules are checked again."""
+    combo = get_any_combo(db, code)
+    check_refit_combo(combo)
+    check_combo_items(db, combo.group, [ci.listing for ci in combo.items])
+    combo.active = True
+    db.commit()
+    return admin_combo(db, combo)
+
+
 @router.delete("/combos/{code}", status_code=204)
 def delete_combo(code: str, user: ListingsUser, db: Db) -> None:
-    """The items stay on sale singly; past orders keep pointing at the combo."""
+    """Tạm gỡ: the items stay on sale singly; past orders keep pointing at the combo."""
     combo = get_combo(db, code)
-    if combo.source == ComboSource.seller_set:
-        raise HTTPException(409, "Bộ của người bán chỉ người bán rút được.")
+    check_refit_combo(combo)
     combo.active = False
     db.commit()
 
@@ -274,11 +333,23 @@ def inspection_board(user: StaffUser, db: Db) -> InspectionBoard:
 InspectUser = Annotated[User, Depends(require(Perm.inspect))]
 
 
-class InspectionIn(BaseModel):
+class RefitPhotosIn(BaseModel):
+    refit_photo_ids: list[str] = Field(default_factory=list)
+    refit_photo_slots: list[PhotoSlot] = Field(default_factory=list)  # one per photo; left out, PhotoSlot's order
+
+    @model_validator(mode="after")
+    def one_slot_per_photo(self) -> Self:
+        if not self.refit_photo_slots:
+            self.refit_photo_slots = list(PhotoSlot)[: len(self.refit_photo_ids)]
+        if len(self.refit_photo_slots) != len(self.refit_photo_ids):
+            raise ValueError("Mỗi ảnh cần một vị trí chụp.")
+        return self
+
+
+class InspectionIn(RefitPhotosIn):
     checklist: list[Check | None]
     defects: list[str] = Field(default_factory=list)
     cleaned: bool = True
-    refit_photo_ids: list[str] = Field(default_factory=list)
     # The inspector's measurements; None keeps what the seller entered.
     length_cm: int | None = None
     width_cm: int | None = None
@@ -286,10 +357,9 @@ class InspectionIn(BaseModel):
     weight_kg: float | None = None
 
 
-class RefuseIn(BaseModel):
+class RefuseIn(RefitPhotosIn):
     reason: str
     checklist: list[Check | None] | None = None
-    refit_photo_ids: list[str] = Field(default_factory=list)
 
 
 def close_visit_if_done(db: Session, appointment: Appointment) -> None:
@@ -298,11 +368,32 @@ def close_visit_if_done(db: Session, appointment: Appointment) -> None:
         act_appointment(db, appointment, AppointmentAction.finish, SYSTEM)
 
 
+def issue_tem_code(db: Session, listing: Listing) -> str:
+    """The item's tem code, issued once: when the sticker is printed or when the result is sent."""
+    if listing.code.startswith("RF-"):
+        return listing.code
+    if listing.tem_code is None:
+        listing.tem_code = codes.issue_listing(db, listing.item_type)
+    return listing.tem_code
+
+
 def stamp_inspection(db: Session, listing: Listing, inspector: User) -> None:
     listing.inspector_id = inspector.id
     listing.inspected_at = clock.now()
-    if not listing.code.startswith("RF-"):
-        listing.code = codes.issue_listing(db, listing.item_type)  # the tem code goes on the sticker now
+    listing.code = issue_tem_code(db, listing)
+
+
+@router.post("/listings/{code}/tem")
+def print_tem(code: str, user: InspectUser, db: Db) -> SellerListing:
+    """In tem QR before the result is sent; printing again gives the same code."""
+    listing = db.scalar(select(Listing).where(Listing.code == norm_code(code)).with_for_update())
+    if listing is None:
+        raise HTTPException(404, "Không tìm thấy món đồ.")
+    actor = actor_of(user)
+    apply(LISTING_FLOW, listing.status, ListingAction.inspect, actor)
+    issue_tem_code(db, listing)
+    db.commit()
+    return seller_listing(db, listing, actor)
 
 
 @router.put("/listings/{code}/inspection")
@@ -335,6 +426,7 @@ def save_inspection(code: str, body: InspectionIn, user: InspectUser, db: Db) ->
     listing.defects = defects
     listing.cleaned = body.cleaned
     listing.refit_photo_ids = body.refit_photo_ids
+    listing.refit_photo_slots = body.refit_photo_slots
     stamp_inspection(db, listing, user)
     close_visit_if_done(db, listing.appointment)
     db.commit()
@@ -351,7 +443,9 @@ def refuse_listing(code: str, body: RefuseIn, user: InspectUser, db: Db) -> Sell
     listing.refuse_reason = body.reason.strip()
     if body.checklist is not None:
         listing.checklist = list(body.checklist)
-    listing.refit_photo_ids = body.refit_photo_ids or listing.refit_photo_ids
+    if body.refit_photo_ids:
+        listing.refit_photo_ids = body.refit_photo_ids
+        listing.refit_photo_slots = body.refit_photo_slots
     listing.inspector_id = user.id
     listing.inspected_at = clock.now()
     close_visit_if_done(db, listing.appointment)
@@ -402,7 +496,7 @@ def pay_payout(code: str, user: StaffUser, db: Db) -> AdminPayout:
     if pending is not None:
         raise HTTPException(409, f"Đang xem xét yêu cầu đổi trả {pending.code}.")
     payout.status = paid
-    payout.paid_at = clock.now()
+    record_transfer(payout, db.get(PayoutAccount, payout.seller_id), clock.now())
     db.commit()
     return admin_payout(db, payout, today)
 

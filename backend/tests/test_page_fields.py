@@ -1,7 +1,11 @@
 # ruff: noqa: E501
 """Fields and endpoints the ported pages need: sizes on cards, return wishes, couriers, payout accounts, staff phones, N/A checks."""
 
-from tests.test_flows import CHECK_ALL_PASS, RETURN, checkout
+import pytest
+
+from app import clock
+from tests.conftest import PASSWORD
+from tests.test_flows import CHECK_ALL_PASS, RETURN, accept_return, checkout
 
 
 def couriers(client) -> list[dict]:
@@ -76,9 +80,7 @@ def test_buyer_states_a_preferred_resolution_and_staff_still_decide(client, as_r
     as_role("ops")
     rows = {r["code"]: r for r in client.get("/api/admin/returns").json()["returns"]}
     assert rows[filed.json()["code"]]["preferred"] == "swap"
-    accepted = client.patch(
-        f"/api/admin/returns/{filed.json()['code']}", json={"action": "accept", "resolution": "refund"}
-    ).json()
+    accepted = client.patch(f"/api/admin/returns/{filed.json()['code']}", json=accept_return(client)).json()
     assert (accepted["preferred"], accepted["resolution"]) == ("swap", "refund")
 
 
@@ -155,7 +157,7 @@ def test_staff_pick_a_return_courier_when_accepting(client, as_role):
     filed = client.post("/api/me/orders/RF2426/returns", json={**RETURN, "listing_code": "RF-GX-0236"}).json()
     as_role("ops")
     courier = couriers(client)[0]
-    body = {"action": "accept", "resolution": "refund"}
+    body = accept_return(client)
     wrong = client.patch(f"/api/admin/returns/{filed['code']}", json={**body, "courier_id": inspector_id(client)})
     assert wrong.status_code == 400
     accepted = client.patch(f"/api/admin/returns/{filed['code']}", json={**body, "courier_id": courier["id"]}).json()
@@ -205,3 +207,84 @@ def test_inspection_accepts_not_applicable_criteria(client, as_role):
         json={"checklist": ["na"] * 10, "refit_photo_ids": ["seller-lh-2415-boxes"]},
     )
     assert all_na.status_code == 400
+
+
+ACCOUNT = {
+    "bank_code": "CTG",
+    "account_no": "1234 5678 9012 3456 7890",
+    "holder": "Tran Van Binh",
+    "password": PASSWORD,
+}
+
+
+def test_payout_account_needs_the_login_password(client, as_role):
+    as_role("seller")
+    before = client.get("/api/me/payout-account").json()
+    wrong = client.put("/api/me/payout-account", json={**ACCOUNT, "password": "khong-dung"})
+    assert wrong.status_code == 400
+    assert wrong.json()["detail"] == "Mật khẩu xác nhận chưa đúng, vui lòng thử lại."
+    without = {k: v for k, v in ACCOUNT.items() if k != "password"}
+    assert client.put("/api/me/payout-account", json=without).status_code == 422
+    assert client.get("/api/me/payout-account").json() == before
+    saved = client.put("/api/me/payout-account", json=ACCOUNT)
+    assert saved.status_code == 200, saved.text
+    assert saved.json() == {"bank_code": "CTG", "last4": "7890", "holder": "TRAN VAN BINH"}
+
+
+@pytest.mark.parametrize(
+    ("account_no", "status"),
+    [("12345", 400), ("123456", 200), ("1" * 20, 200), ("1" * 21, 400), ("12345678a", 400), ("1234-5678", 400)],
+)
+def test_payout_account_number_is_6_to_20_digits(client, as_role, account_no, status):
+    as_role("seller")
+    response = client.put("/api/me/payout-account", json={**ACCOUNT, "account_no": account_no})
+    assert response.status_code == status, response.text
+
+
+def test_paid_payout_keeps_the_account_and_code_of_its_transfer(client, as_role, travel):
+    as_role("seller")
+    seeded = {p["code"]: p for p in client.get("/api/me/payouts").json()["payouts"]}
+    vcb = {"bank_code": "VCB", "last4": "4821", "holder": "TRAN VAN BINH"}
+    paid_day = seeded["PT-1207"]["paid_at"][:10].replace("-", "")
+    assert (seeded["PT-1207"]["paid_to"], seeded["PT-1207"]["bank_ref"]) == (vcb, f"VCB-{paid_day}-1207")
+    assert (seeded["PT-1209"]["paid_to"], seeded["PT-1209"]["bank_ref"]) == (None, None)
+
+    travel(8)
+    as_role("admin")
+    paid = client.post("/api/admin/payouts/PT-1209/pay").json()
+    code = f"VCB-{clock.today():%Y%m%d}-1209"
+    assert (paid["paid_to"], paid["bank_ref"]) == (vcb, code)
+
+    as_role("seller")
+    assert client.put("/api/me/payout-account", json=ACCOUNT).status_code == 200
+    row = next(p for p in client.get("/api/me/payouts").json()["payouts"] if p["code"] == "PT-1209")
+    assert (row["paid_to"], row["bank_ref"]) == (vcb, code)
+
+
+def test_cards_point_at_the_defect_close_up(client):
+    cards = {c["code"]: c["defect_image_id"] for c in client.get("/api/listings").json()}
+    assert cards["RF-KS-0170"] == "defect-rf-ks-0170"
+    assert cards["RF-BH-0142"] is None
+
+
+def test_defect_close_up_of_an_inspected_item_is_the_third_photo(client, as_role):
+    as_role("inspector")
+    body = {
+        "checklist": ["defect", *CHECK_ALL_PASS[1:]],
+        "defects": ["Trầy nhẹ cạnh trên"],
+        "cleaned": True,
+        "refit_photo_ids": ["overview", "front", "defect", "label"],
+    }
+    item = client.put("/api/admin/listings/LH-2415-01/inspection", json=body).json()
+    as_role("seller")
+    client.post(f"/api/me/listings/{item['code']}/accept")
+    assert client.get(f"/api/listings/{item['code']}").json()["defect_image_id"] == "defect"
+
+
+def test_listings_tell_refit_combos_from_the_sellers_own_set(client, as_role):
+    as_role("admin")
+    items = {i["code"]: i for i in client.get("/api/admin/listings").json()}
+    combos = {
+        code: (items[code]["combo_codes"], items[code]["refit_combo_codes"]) for code in ("RF-BH-0142", "RF-BH-0276")
+    }
+    assert combos == {"RF-BH-0142": (["C-HT01"], ["C-HT01"]), "RF-BH-0276": (["C-HT02"], [])}

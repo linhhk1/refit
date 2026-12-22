@@ -1,12 +1,12 @@
 import { Fragment, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { api, imageUrl } from "../api/client";
+import { api, ApiError, imageUrl } from "../api/client";
 import { StoreLayout } from "../components/StoreLayout";
 import { useToast } from "../components/Toast";
 import { COMMIT_DAYS, date, dayMonth, isoDate, vnd } from "../lib/format";
 import { PAYOUT_DUE, PAYOUT_STATUS, type PayoutStatus } from "../lib/status";
 import { download, payoutsCsv } from "./partner/statement";
-import { addDays, BANK, daysBetween, useOverview, usePayouts, useSellerAction, type BankCode, type PayoutAccount } from "./partner/shared";
+import { addDays, BANK, daysBetween, useOverview, usePayouts, useSellerAction, errorText, type BankCode, type PayoutAccount } from "./partner/shared";
 import { estimate } from "./sell/estimate";
 import "./Payout.css";
 
@@ -15,7 +15,7 @@ const FILTERS: [PayoutStatus | "all", string][] = [["all", "Tất cả"], ["held
 const TOTAL_COLOR: Record<PayoutStatus, string> = { held: "#0E1635", paid: "#006B46", cancelled: "#B91C2E" };
 const tf = (b: boolean): "true" | "false" => (b ? "true" : "false");
 const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) + "%" : "0%");
-const saveAccount = (body: { bank_code: BankCode; account_no: string; holder: string }) => api.put<PayoutAccount>("/me/payout-account", body);
+const saveAccount = (body: { bank_code: BankCode; account_no: string; holder: string; password: string }) => api.put<PayoutAccount>("/me/payout-account", body);
 
 export default function Payout() {
   const toast = useToast();
@@ -30,15 +30,22 @@ export default function Payout() {
   const [fBank, setFBank] = useState<BankCode | "">("");
   const [fNo, setFNo] = useState("");
   const [fName, setFName] = useState("");
+  const [fPw, setFPw] = useState("");
+  const [pwBad, setPwBad] = useState(false);
   const stripBtn = useRef<HTMLButtonElement>(null);
   const cardBtn = useRef<HTMLButtonElement>(null);
   const from = useRef<"strip" | "card">("card");
   /** Close the form and hand focus back to the button that opened it. */
   const closeEdit = () => {
     setEditing(false);
+    setFPw("");
     requestAnimationFrame(() => (from.current === "strip" ? stripBtn.current : cardBtn.current)?.focus());
   };
-  const save = useSellerAction(saveAccount, () => { setSaved(true); closeEdit(); toast("Đã cập nhật tài khoản nhận tiền."); });
+  const refusePw = () => { setFPw(""); setPwBad(true); requestAnimationFrame(() => document.getElementById("b-pw")?.focus()); };
+  const save = useSellerAction(saveAccount, () => { setSaved(true); closeEdit(); toast("Đã cập nhật tài khoản nhận tiền."); }, (e) => {
+    // The other fields passed the same checks here, so a 400 is the password.
+    if (e instanceof ApiError && e.status === 400) refusePw(); else toast(errorText(e), { error: true });
+  });
 
   if (payouts.isPending) return <StoreLayout page="payout" title={TITLE}><main id="noi-dung" style={{ maxWidth: "1280px", margin: "0 auto", padding: "48px 24px 72px" }}><p role="status">Đang tải tiền bán hàng...</p></main></StoreLayout>;
   if (payouts.isError) return <StoreLayout page="payout" title={TITLE}><main id="noi-dung" style={{ maxWidth: "1280px", margin: "0 auto", padding: "48px 24px 72px" }}><p role="alert" className="err">Không tải được tiền bán hàng. Vui lòng thử lại.</p><button type="button" className="btn btn-ghost" onClick={() => void payouts.refetch()}>Thử lại</button></main></StoreLayout>;
@@ -60,7 +67,7 @@ export default function Payout() {
     const returnUntil = l?.return_until ?? addDays(p.release_on, -1);
     const view = p.status === "held" && p.due ? PAYOUT_DUE : PAYOUT_STATUS[p.status];
     const info =
-      p.status === "paid" ? [`Ngày chuyển khoản: ${p.paid_at ? date(p.paid_at) : ""}`, `Đơn hàng ${p.order_code}`]
+      p.status === "paid" ? [`Ngày chuyển khoản: ${p.paid_at ? date(p.paid_at) : ""}`, ...(p.paid_to ? [`Tài khoản nhận: ${BANK[p.paid_to.bank_code]} •••• ${p.paid_to.last4} (${p.paid_to.holder})`] : []), ...(p.bank_ref ? [`Mã giao dịch: ${p.bank_ref}`] : []), `Đơn hàng ${p.order_code}`]
       : p.status === "cancelled" ? [`Khoản chi trả đã hủy vì yêu cầu đổi trả lỗi ẩn của người mua được chấp nhận${p.cancelled_at ? ` ngày ${date(p.cancelled_at)}` : ""}. Món được hoàn về cho bạn.`]
       : [`Dự kiến chuyển khoản${acct ? ` về ${acct}` : ""} trong ngày ${date(p.release_on)} (trong 24 giờ sau khi hết hạn đổi trả).`];
     info.push(`Người mua trả giá đăng ${vnd(listed)}, đã gồm 5% phí duy trì sàn; khoản này không trừ vào tiền của bạn.`);
@@ -77,16 +84,17 @@ export default function Payout() {
   const live = listings.filter((l) => l.stage === "live");
 
   const digitsNo = fNo.replace(/\s/g, "");
-  const bankBad = !fBank, noBad = !/^\d{8,16}$/.test(digitsNo), nameBad = !/^[A-Za-z ]+$/.test(fName.trim());
+  const bankBad = !fBank, noBad = !/^\d{6,20}$/.test(digitsNo), nameBad = !/^[A-Za-z ]+$/.test(fName.trim());
   const startEdit = (src: "strip" | "card") => {
     from.current = src;
-    setEditing(true); setSaved(false); setTried(false); setFBank(""); setFNo(""); setFName("");
+    setEditing(true); setSaved(false); setTried(false); setFBank(""); setFNo(""); setFName(""); setFPw(""); setPwBad(false);
     requestAnimationFrame(() => document.getElementById("b-bank")?.focus());
   };
   const onSave = (e: FormEvent) => {
     e.preventDefault();
     if (bankBad || noBad || nameBad) { setTried(true); return; }
-    if (!save.isPending) save.mutate({ bank_code: fBank as BankCode, account_no: digitsNo, holder: fName.trim().toUpperCase() });
+    if (!fPw) { refusePw(); return; }
+    if (!save.isPending) save.mutate({ bank_code: fBank as BankCode, account_no: digitsNo, holder: fName.trim().toUpperCase(), password: fPw });
   };
   const exportCsv = () => {
     if (!shown.length) { toast("Không có dữ liệu chi trả để xuất ở bộ lọc hiện tại."); return; }
@@ -285,8 +293,9 @@ export default function Payout() {
       <form className="rise" aria-labelledby="ed-h" onSubmit={onSave} onKeyDown={escEdit} noValidate style={{ display: "flex", flexDirection: "column", gap: "12px", paddingTop: "14px", borderTop: "1.5px solid #E9EEF5" }}>
       <h3 id="ed-h" style={{ margin: "0", fontSize: "16px", fontWeight: "800" }}>Cập nhật tài khoản ngân hàng</h3>
       <div><label className="label" htmlFor="b-bank">Chọn ngân hàng</label><select id="b-bank" className="field" style={{ minHeight: "46px" }} value={fBank} onChange={(e) => setFBank(e.target.value as BankCode | "")} aria-invalid={tf(tried && bankBad)}><option value="">Chọn ngân hàng tại Việt Nam</option>{(Object.keys(BANK) as BankCode[]).map((b) => <option key={b} value={b}>{BANK[b]}</option>)}</select>{tried && bankBad && <p className="err" style={{ margin: "6px 0 0" }}>Vui lòng chọn ngân hàng.</p>}</div>
-      <div><label className="label" htmlFor="b-no">Số tài khoản</label><input id="b-no" className="field num" inputMode="numeric" autoComplete="off" placeholder="Nhập chính xác số tài khoản" value={fNo} onChange={(e) => setFNo(e.target.value)} aria-invalid={tf(tried && noBad)} />{tried && noBad && <p className="err" style={{ margin: "6px 0 0" }}>Số tài khoản chỉ gồm chữ số và dài từ 8 đến 16 ký tự.</p>}</div>
+      <div><label className="label" htmlFor="b-no">Số tài khoản</label><input id="b-no" className="field num" inputMode="numeric" autoComplete="off" placeholder="Nhập chính xác số tài khoản" value={fNo} onChange={(e) => setFNo(e.target.value)} aria-invalid={tf(tried && noBad)} />{tried && noBad && <p className="err" style={{ margin: "6px 0 0" }}>Số tài khoản chỉ gồm chữ số và dài từ 6 đến 20 ký tự.</p>}</div>
       <div><label className="label" htmlFor="b-name">Tên chủ tài khoản (in hoa, không dấu)</label><input id="b-name" className="field" autoComplete="off" placeholder="Ví dụ: TRAN VAN BINH" value={fName} onChange={(e) => setFName(e.target.value)} aria-invalid={tf(tried && nameBad)} aria-describedby="b-name-hint" style={{ textTransform: "uppercase" }} /><p id="b-name-hint" className="hint" style={{ margin: "6px 0 0" }}>Tên chủ tài khoản nên trùng với tên người bán để tránh chậm đối soát.</p>{tried && nameBad && <p className="err" style={{ margin: "6px 0 0" }}>Vui lòng nhập tên chủ tài khoản in hoa không dấu.</p>}</div>
+      <div><label className="label" htmlFor="b-pw">Nhập mật khẩu đăng nhập để xác nhận</label><input id="b-pw" className="field" type="password" autoComplete="current-password" value={fPw} onChange={(e) => { setFPw(e.target.value); setPwBad(false); }} aria-invalid={tf(pwBad)} aria-describedby={pwBad ? "b-pw-err" : undefined} />{pwBad && <p id="b-pw-err" className="err" role="alert" style={{ margin: "6px 0 0" }}>Mật khẩu xác nhận chưa đúng, vui lòng thử lại.</p>}</div>
       <div className="m-stack" style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}><button type="submit" className="btn btn-ink" disabled={save.isPending}>{save.isPending ? "Đang lưu..." : "Lưu tài khoản mới"}</button><button type="button" className="btn btn-ghost" onClick={closeEdit}>Hủy</button></div>
       </form>
       )}

@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app import clock, codes, pricing
+from app.account import Address
 from app.cart import shipping
 from app.images import Image
 from app.items import District, Group, ItemType
@@ -27,6 +28,7 @@ from app.market import (
     Payout,
     PayoutAccount,
     PayoutStatus,
+    PhotoSlot,
     Resolution,
     Return,
     ReturnIssue,
@@ -35,12 +37,14 @@ from app.market import (
 from app.pricing import QC_CRITERIA, Check, Grade, Slot
 from app.returns import refund_for
 from app.seed import data
+from app.seller import record_transfer
 from app.users import Role, User, UserStatus, hash_password
 
 SEED_DIR = Path(__file__).parent
 MANIFEST = SEED_DIR / "images.json"
 PICTURES = SEED_DIR / "images"
 SEED_LOCK = 20261213
+PHOTO_SLOTS = [PhotoSlot.overview, PhotoSlot.defect]  # the seed's photos: the listing, then its defect
 SLOT_START = {Slot.morning: time(8, 30), Slot.afternoon: time(13, 30), Slot.evening: time(18, 30)}
 
 
@@ -114,6 +118,17 @@ def load_users(db: Session, shift: Shift) -> dict[str, User]:
     db.flush()
     for owner, bank, account_no, holder in data.PAYOUT_ACCOUNTS:
         db.add(PayoutAccount(user_id=users[owner].id, bank_code=bank, account_no=account_no, holder=holder))
+    for owner, name, phone, district, detail, is_default in data.ADDRESSES:
+        db.add(
+            Address(
+                user_id=users[owner].id,
+                name=name,
+                phone=phone,
+                district=District(district),
+                detail=detail,
+                is_default=is_default,
+            )
+        )
     return users
 
 
@@ -193,6 +208,7 @@ def load_listings(
             cleaned=True,
             photo_ids=[],
             refit_photo_ids=photos,
+            refit_photo_slots=PHOTO_SLOTS[: len(photos)],
             whole_set_only=code in locked,
             inspector_id=appointment.inspector_id,
             inspected_at=visit,
@@ -219,6 +235,7 @@ def load_listings(
             checklist=results,
             photo_ids=photos,
             refit_photo_ids=photos if refused else [],
+            refit_photo_slots=PHOTO_SLOTS[: len(photos)] if refused else [],
             refuse_reason=reason or None,
             inspector_id=appointment.inspector_id if refused else None,
             inspected_at=datetime.combine(appointment.date, SLOT_START[appointment.slot]).replace(tzinfo=clock.HANOI)
@@ -322,22 +339,22 @@ def load_payouts(db: Session, shift: Shift, listings: dict[str, Listing]) -> Non
         line = db.scalars(select(OrderLine).where(OrderLine.listing_id == listing.id)).one()
         order = db.get_one(Order, line.order_code)
         assert order.delivered_on is not None
-        db.add(
-            Payout(
-                code=code,
-                seller_id=listing.seller_id,
-                order_code=order.code,
-                listing_id=listing.id,
-                seller_price=line.seller_price,
-                commission=line.commission,
-                bonus=line.bonus,
-                amount=line.seller_price - line.commission,
-                release_on=pricing.payout_on(order.delivered_on),
-                status=PayoutStatus(status),
-                created_at=shift.on(order.delivered_on, time(16)),
-                paid_at=shift.at(paid_at) if paid_at else None,
-            )
+        payout = Payout(
+            code=code,
+            seller_id=listing.seller_id,
+            order_code=order.code,
+            listing_id=listing.id,
+            seller_price=line.seller_price,
+            commission=line.commission,
+            bonus=line.bonus,
+            amount=line.seller_price - line.commission,
+            release_on=pricing.payout_on(order.delivered_on),
+            status=PayoutStatus(status),
+            created_at=shift.on(order.delivered_on, time(16)),
         )
+        if paid_at:
+            record_transfer(payout, db.get(PayoutAccount, listing.seller_id), shift.at(paid_at))
+        db.add(payout)
     db.flush()
 
 
@@ -354,7 +371,7 @@ def load_returns(db: Session, shift: Shift, users: dict[str, User], listings: di
                 listing_id=listing.id,
                 buyer_id=order.buyer_id,
                 phone=order.phone,
-                issue=ReturnIssue(row["issue"]),
+                issues=[ReturnIssue(i) for i in row["issues"]],
                 description=row["description"],
                 photo_ids=row["photos"],
                 not_on_tem_confirmed=True,

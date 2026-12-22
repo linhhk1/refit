@@ -41,11 +41,15 @@ export const api = {
   delete: <T>(path: string) => request<T>("DELETE", path),
 };
 
-/** Stores a picture in the database and returns its id for `imageUrl` and `photo_ids`. */
-export async function uploadImage(file: File) {
+async function upload(path: string, file: File) {
   const form = new FormData();
   form.append("file", file);
-  return (await api.post<{ id: string }>("/images", form)).id;
+  return (await api.post<{ id: string }>(path, form)).id;
 }
+
+/** Stores a picture in the database and returns its id for `imageUrl` and `photo_ids`. */
+export const uploadImage = (file: File) => upload("/images", file);
+/** The same for a return's MP4 or MOV; `imageUrl` serves it too. */
+export const uploadVideo = (file: File) => upload("/images/video", file);
 
 export const imageUrl = (id: string | null | undefined) => (id ? `/api/images/${id}` : undefined);

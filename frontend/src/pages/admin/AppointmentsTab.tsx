@@ -10,7 +10,7 @@ import { StatusPill } from "../../components/StatusPill";
 import { useToast } from "../../components/Toast";
 import { date, dayMonth, isoDate, phone, vnd } from "../../lib/format";
 import { canSection } from "../../lib/roles";
-import { useAdminAppointments, useFail, useInspectionBoard, useParam, useRefreshAdmin, useRole, useSummary, withDistrict, type S } from "./shared";
+import { SLOTS, useAdminAppointments, useFail, useInspectionBoard, useParam, useRefreshAdmin, useRole, useSummary, withDistrict, type S } from "./shared";
 import { Chips, Empty, Fold, I, Pic, stepsAt, Tag, Timeline, type Tone } from "./ui";
 
 type Appt = S["AppointmentOut"];
@@ -21,11 +21,6 @@ const TONE: Record<Stage, Tone> = { new: "ink", confirmed: "blue", inspected: "s
 const STEPS = ["Mới", "Đã xác nhận", "Đã kiểm định · chờ đồng ý phí", "Đã đăng"];
 const STEP_AT: Record<Exclude<Stage, "cancelled">, number> = { new: 0, confirmed: 1, inspected: 2, refused: 2, published: 3 };
 const FILTERS: readonly ("all" | Stage)[] = ["all", "new", "confirmed", "inspected", "published", "refused", "cancelled"];
-const SLOTS: readonly { key: S["Slot"]; label: string }[] = [
-  { key: "morning", label: "8:00–11:00" },
-  { key: "afternoon", label: "13:00–16:00" },
-  { key: "evening", label: "18:00–21:00" },
-];
 const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 /** Finished visits sit in a fold; they need no action. */
 const SETTLED: readonly Stage[] = ["published", "refused"];

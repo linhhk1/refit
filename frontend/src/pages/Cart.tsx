@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api, ApiError, imageUrl } from "../api/client";
+import { useAddresses } from "../api/account";
 import { CART_KEY, useCart } from "../api/cart";
 import type { components } from "../api/schema";
 import { QrCode } from "../components/QrCode";
@@ -11,6 +12,7 @@ import { date as fullDate, dayMonth, isoDate, phone as fmtPhone, vnd } from "../
 import { DISTRICT_KEY, DISTRICTS, type DistrictKey } from "../lib/site";
 import { GRADE, ORDER_STATUS, ORDER_STEPS, SLOTS } from "../lib/status";
 import { freeText, shipHint, shipLabel, SHIP_SOURCE, TripList } from "./cart/ship";
+import { addDays } from "./partner/shared";
 import "./Cart.css";
 
 type CartOut = components["schemas"]["CartOut"];
@@ -21,7 +23,7 @@ type CheckoutIn = components["schemas"]["CheckoutIn"];
 type Slot = components["schemas"]["Slot"];
 type Payment = components["schemas"]["PaymentMethod"];
 
-const TITLE = "Pre-loved ReFit · Giỏ hàng và thanh toán";
+const TITLE = "Giỏ hàng và thanh toán | Pre-loved ReFit";
 const SLOT_KEYS: readonly Slot[] = ["morning", "afternoon", "evening"];
 const SLOT_PART: Record<Slot, string> = { morning: "Sáng", afternoon: "Chiều", evening: "Tối" };
 const DOW = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -95,6 +97,16 @@ export default function Cart() {
   const [sumInView, setSumInView] = useState(false);
   const sumRef = useRef<HTMLElement>(null);
 
+  // A signed-in buyer starts from the default address; what they already typed stays.
+  const saved = useAddresses().data?.find((a) => a.is_default);
+  useEffect(() => {
+    if (!saved) return;
+    setName((v) => v || saved.name);
+    setPhone((v) => v || fmtPhone(saved.phone));
+    setDistrict((v) => v || saved.district);
+    setAddr((v) => v || saved.detail);
+  }, [saved]);
+
   // The cart is priced for the account's district; a different district picked at checkout is priced here.
   const chosen = district || cart?.buyer_district || "";
   const repriced = !!district && district !== cart?.buyer_district;
@@ -141,7 +153,7 @@ export default function Cart() {
 
   if (order) return <Done order={order} freeFrom={cart?.free_delivery_from ?? 0} />;
 
-  const sold = lines.filter((l) => l.state === "sold");
+  const sold = lines.filter((l) => l.state !== "ok");
   const combos = lines.filter((l) => l.state === "ok" && l.kind === "combo");
   const singles = lines.filter((l) => l.state === "ok" && l.kind === "listing");
   const comboPieces = combos.reduce((n, l) => n + l.items.length, 0);
@@ -160,7 +172,8 @@ export default function Cart() {
     ...(singles.length ? [`${singles.length} món lẻ`] : []),
   ];
   const countText = combos.length ? `${pieces} món: ${countParts.join(" + ")}` : singles.length ? `${singles.length} món lẻ` : "0 món";
-  const soldNote = hasSold ? `Không tính ${sold.map(lineName).join(", ")} (đã bán).` : "";
+  const soldWord = sold.some((l) => l.state === "paused") ? "không còn bán" : "đã bán";
+  const soldNote = hasSold ? `Không tính ${sold.map(lineName).join(", ")} (${soldWord}).` : "";
   const pieceNote = [countParts.join(" + "), soldNote].filter(Boolean).join(". ");
   const shipNote = pieces === 0 ? "Chưa có món nào được tính vào đơn."
     : freeReason ? freeText(freeReason, freeFrom)
@@ -191,7 +204,7 @@ export default function Cart() {
     label, detail, field, icon: tried || urgent ? NO : TODO, color: tried || urgent ? "#B91C2E" : "#1E3AC8",
   });
   const todos = [
-    ...(hasSold ? [todo("Xóa món đã bán", sold.map(lineName).join(", "), "sold-x", true)] : []),
+    ...(hasSold ? [todo(`Xóa món ${soldWord}`, sold.map(lineName).join(", "), "sold-x", true)] : []),
     ...(schedMiss.length ? [todo("Chọn lịch nhận hàng", `(${schedMiss.map((m) => m[0]).join(", ")})`, schedMiss[0]![2], false)] : []),
     ...(infoMiss.length ? [todo("Điền thông tin nhận hàng", `(${infoMiss.map((m) => m[0]).join(", ")})`, infoMiss[0]![2], false)] : []),
   ];
@@ -255,20 +268,22 @@ export default function Cart() {
                       {sold.map((l, i) => {
                         const item = l.listing;
                         const n = lineName(l);
+                        const paused = l.state === "paused";
+                        const tag = paused ? "Tạm ngừng bán" : "Đã bán";
                         return (
                           <div key={l.id} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                            <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B91C2E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none", marginTop: "1px" }}><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17v.01"></path></svg><div><strong style={{ display: "block", color: "#8C1222" }}>{n} vừa được bán</strong><span style={{ fontSize: "14px", color: "#2D354C" }}>{l.kind === "combo" ? "Người khác đã đặt mua một món trong combo này trước bạn, nên combo không được tính vào đơn." : "Người khác đã đặt mua món này trước bạn, nên món không được tính vào đơn."} Hãy xóa khỏi giỏ hàng để đặt các món còn lại.</span></div></div>
+                            <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B91C2E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none", marginTop: "1px" }}><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17v.01"></path></svg><div><strong style={{ display: "block", color: "#8C1222" }}>{n} {paused ? "đang tạm ngừng bán" : "vừa được bán"}</strong><span style={{ fontSize: "14px", color: "#2D354C" }}>{paused ? "ReFit đã tạm gỡ combo này khỏi sàn, nên combo không được tính vào đơn." : l.kind === "combo" ? "Người khác đã đặt mua một món trong combo này trước bạn, nên combo không được tính vào đơn." : "Người khác đã đặt mua món này trước bạn, nên món không được tính vào đơn."} Hãy xóa khỏi giỏ hàng để đặt các món còn lại.</span></div></div>
                             <div className="sold-row">
-                              <Pic id={item?.image_id ?? l.combo?.image_id} alt={item ? `${photoAlt(item)}, đã bán` : `Combo ${n}, đã bán`} />
+                              <Pic id={item?.image_id ?? l.combo?.image_id} alt={item ? `${photoAlt(item)}, ${tag.toLowerCase()}` : `Combo ${n}, ${tag.toLowerCase()}`} />
                               <div style={{ flex: "1 1 200px", minWidth: "0" }}>
-                                <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px", alignItems: "center" }}><strong style={{ fontSize: "15px", color: "#4F5973" }}>{n}</strong><span className="tag-sold">Đã bán</span></div>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px", alignItems: "center" }}><strong style={{ fontSize: "15px", color: "#4F5973" }}>{n}</strong><span className="tag-sold">{tag}</span></div>
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px", alignItems: "center", fontSize: "13px", color: "#4F5973", marginTop: "2px" }}>
                                   <span className="num">{item?.code ?? l.combo?.code}</span>
                                   {item && <><Stamp grade={item.grade} /><span>Người bán ở {item.district_name}</span></>}
                                   <s className="num nw">{vnd(l.price)}</s>
                                 </div>
                               </div>
-                              <button type="button" id={i === 0 ? "sold-x" : undefined} className="btn btn-ghost btn-sm" disabled={remove.isPending} onClick={() => remove.mutate(l.id)} aria-label={`Xóa ${n} (đã bán) khỏi giỏ hàng`} style={{ minHeight: "44px", background: "#FFFFFF" }}>Xóa món đã bán</button>
+                              <button type="button" id={i === 0 ? "sold-x" : undefined} className="btn btn-ghost btn-sm" disabled={remove.isPending} onClick={() => remove.mutate(l.id)} aria-label={`Xóa ${n} (${tag.toLowerCase()}) khỏi giỏ hàng`} style={{ minHeight: "44px", background: "#FFFFFF" }}>{paused ? "Xóa combo" : "Xóa món đã bán"}</button>
                             </div>
                           </div>
                         );
@@ -336,7 +351,9 @@ export default function Cart() {
                                   <span className="num" style={{ fontSize: "13px", color: "#4F5973" }}>{it.code}</span>
                                   <Link className="cl-name" to={`/items/${it.code}`} style={{ fontSize: "17px", lineHeight: "1.3", fontWeight: "800", color: "#0E1635", textDecoration: "none" }}>{it.title}</Link>
                                   <div style={{ display: "flex", gap: "4px 10px", alignItems: "center", flexWrap: "wrap", margin: "2px 0", fontSize: "14px", color: "#2D354C" }}><Stamp grade={it.grade} /><span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}><path d="M12 21s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>Người bán ở {it.district_name}</span></div>
-                                  <div style={{ fontSize: "14px", color: it.defects.length ? "#2D354C" : "#006B46" }}>{it.defects.length ? `Lỗi đã ghi nhận: ${it.defects.join("; ")}` : "Không có lỗi nào được ghi nhận"}</div>
+                                  {it.defect_image_id
+                                    ? <div className="defect"><Pic id={it.defect_image_id} alt={`Ảnh cận lỗi đã ghi nhận của ${it.title} ${it.code}`} /><div style={{ fontSize: "14px", minWidth: "0" }}><span style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#4F5973" }}>Ảnh cận lỗi đã ghi trên tem</span><span style={{ color: "#2D354C" }}>Lỗi đã ghi nhận: {it.defects.join("; ")}</span></div></div>
+                                    : <div style={{ fontSize: "14px", color: it.defects.length ? "#2D354C" : "#006B46" }}>{it.defects.length ? `Lỗi đã ghi nhận: ${it.defects.join("; ")}` : "Không có lỗi nào được ghi nhận"}</div>}
                                   <Link className="temlink" to={`/tem/${it.code}`} aria-label={`Xem Tem kiểm định QR ${it.code}`}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3M21 14v.01M14 21h7v-4"></path></svg>Tem kiểm định QR</Link>
                                 </div>
                                 <div className="cl-total" style={{ minWidth: "130px", textAlign: "right" }}>
@@ -440,7 +457,7 @@ export default function Cart() {
                   <p style={{ margin: "0", display: "flex", gap: "8px", alignItems: "center", fontSize: "14px", fontWeight: "700", color: "#006B46" }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}><path d={OK}></path></svg>Đã đủ thông tin để đặt đơn.</p>
                 )}
                 {hasSold
-                  ? <button type="button" className="btn btn-lg btn-off" aria-disabled="true" aria-describedby="sold-box" onClick={() => goTo("sold-x")} style={{ width: "100%", whiteSpace: "normal", lineHeight: "1.3", textAlign: "center" }}>Hãy xóa món đã bán trước khi đặt đơn</button>
+                  ? <button type="button" className="btn btn-lg btn-off" aria-disabled="true" aria-describedby="sold-box" onClick={() => goTo("sold-x")} style={{ width: "100%", whiteSpace: "normal", lineHeight: "1.3", textAlign: "center" }}>Hãy xóa món {soldWord} trước khi đặt đơn</button>
                   : <button type="submit" className="btn btn-ink btn-lg" disabled={checkout.isPending} style={{ width: "100%" }}>{checkout.isPending ? "Đang tạo đơn hàng..." : <>Đặt đơn hàng · <span className="num nw">{vnd(total)}</span></>}</button>}
                 <details className="policy" style={{ borderTop: "1px solid #E9EEF5", paddingTop: "4px" }}>
                   <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg><span>Đổi trả 7 ngày với lỗi ẩn · ReFit giữ tiền đến hết hạn</span><svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
@@ -454,7 +471,7 @@ export default function Cart() {
             </form>
             <div className="m-bar" data-show={!sumInView}>
               <div style={{ display: "flex", flexDirection: "column", lineHeight: "1.2", minWidth: "0" }}><span style={{ fontSize: "13px", color: "#4F5973" }}>Tổng cộng · <span className="num">{pieces}</span> món</span><strong className="num nw" style={{ fontSize: "20px", color: "#1E3AC8" }}>{vnd(total)}</strong></div>
-              <button type="button" className={`btn ${hasSold ? "btn-ghost" : "btn-ink"}`} onClick={() => (hasSold ? goTo("sold-x") : submit())} style={{ flex: "none", minHeight: "48px" }}>{hasSold ? "Xem món đã bán" : checkout.isPending ? "Đang tạo đơn..." : "Đặt đơn hàng"}</button>
+              <button type="button" className={`btn ${hasSold ? "btn-ghost" : "btn-ink"}`} onClick={() => (hasSold ? goTo("sold-x") : submit())} style={{ flex: "none", minHeight: "48px" }}>{hasSold ? `Xem món ${soldWord}` : checkout.isPending ? "Đang tạo đơn..." : "Đặt đơn hàng"}</button>
             </div>
           </>
         )}
@@ -501,7 +518,7 @@ function Done({ order, freeFrom }: { order: OrderOut; freeFrom: number }) {
           </dl>
           <ol className="tracker" aria-label="Tiến trình xử lý đơn hàng" style={{ listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "8px", fontSize: "14px", fontWeight: "700" }}>
             {ORDER_STEPS.map((s, i) => (
-              <li key={s} aria-current={i === 0 ? "step" : undefined} style={{ borderTop: `4px solid ${i === 0 ? "#1E3AC8" : "#D9E0EA"}`, paddingTop: "8px", color: i === 0 ? undefined : "#4F5973" }}>{ORDER_STATUS[s].label}{s === "delivered" && " · đổi trả trong 7 ngày"}</li>
+              <li key={s} aria-current={i === 0 ? "step" : undefined} style={{ borderTop: `4px solid ${i === 0 ? "#1E3AC8" : "#D9E0EA"}`, paddingTop: "8px", color: i === 0 ? undefined : "#4F5973" }}>{ORDER_STATUS[s].label}{s === "delivered" && <> · đổi trả đến <span className="num nw">{dayMonth(addDays(order.delivery_date, 7))}</span></>}</li>
             ))}
           </ol>
           {order.payment === "qr" && t && (

@@ -11,6 +11,7 @@ import { StoreLayout } from "../components/StoreLayout";
 import { TemCard } from "../components/TemCard";
 import { date, dayMonth, vnd } from "../lib/format";
 import { HOTLINE, HOTLINE_TEL, HOURS } from "../lib/site";
+import { defectPhoto, photoName } from "../lib/photos";
 import { GRADE, LISTING_STATUS, type Grade, type StatusView } from "../lib/status";
 import { ReturnArea, returnPhase } from "./passport/ReturnArea";
 import { journey, normalizeCode } from "./passport/tem";
@@ -196,7 +197,7 @@ function Lookup({ initial, autoFocus, samples, current, onGo }: { initial: strin
 function Explainer() {
   const cards = [
     { img: "site-inspect", alt: "Kiểm định viên ReFit kiểm tra mối nối bàn học tại nhà người bán", title: "Kết quả 10 tiêu chí kiểm định", text: "Hạng A, B hoặc C cùng tên Kiểm định viên và ngày kiểm định thực tế tại nhà người bán." },
-    { img: "site-photo", alt: "Nhân viên ReFit chụp ảnh món đồ đặt sát tường trắng tại nhà người bán", title: "Lỗi đã ghi nhận và ảnh gốc", text: "Mọi vết xước, vết ố hoặc lỗi nhỏ được liệt kê rõ ràng và chụp cận cảnh trước khi lên sàn." },
+    { img: "site-photo", alt: "Nhân viên ReFit chụp ảnh món đồ đặt sát tường trắng tại nhà người bán", title: "Lỗi đã ghi nhận và ảnh gốc", text: "Mọi vết xước, vết ố hoặc lỗi nhỏ được liệt kê rõ ràng và chụp cận cảnh trước khi lên sàn.", example: "Ví dụ: Lỗi đã ghi nhận: ố nhẹ mặt kệ dưới." },
     { img: "site-qr-scan", alt: "Tay cầm điện thoại quét mã QR trên tem", title: "Hạn đổi trả 7 ngày với lỗi ẩn", text: "Sau khi nhận hàng, bạn có thể gửi yêu cầu đổi trả ngay trên trang này nếu phát hiện lỗi ẩn không có trên tem." },
   ];
   return (
@@ -212,6 +213,7 @@ function Explainer() {
             <div style={{ padding: "18px", display: "flex", flexDirection: "column", gap: "6px" }}>
               <h3 style={{ margin: "0", fontSize: "18px", fontWeight: "800" }}>{c.title}</h3>
               <p style={{ margin: "0", fontSize: "15px", color: "#4F5973" }}>{c.text}</p>
+              {c.example && <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#2D354C" }}>{c.example}</p>}
               {i === 0 && <div style={{ display: "flex", gap: "8px", marginTop: "6px" }}>{(["A", "B", "C"] as const).map((g) => <GradeStamp key={g} grade={g} />)}</div>}
             </div>
           </li>
@@ -227,6 +229,9 @@ function scrollToHash(ev: MouseEvent) {
   ev.preventDefault();
   document.getElementById(a.hash.slice(1))?.scrollIntoView();
 }
+
+/** The grade scale's wording on this page. */
+const GRADE_NOTE = { A: "Gần như mới, không lỗi", B: "Có vết dùng nhẹ", C: "Còn dùng tốt, có lỗi nhỏ ghi trên tem" };
 
 const CHECK_VIEW = {
   pass: { label: "Đạt", color: "#006B46", cls: "pass" },
@@ -247,9 +252,9 @@ function Found({ tem }: { tem: ShownTem }) {
   const phase = w ? returnPhase(tem, w) : null;
   const status = temStatus(tem);
   const { title: trackTitle, steps } = journey(tem);
-  const photos = tem.photo_ids.map((id, i) => ({ id, label: i === 0 ? "Toàn cảnh" : `Ảnh ${i + 1}` }));
+  const photos = tem.photo_ids.map((id, i) => ({ id, label: photoName(tem.photo_slots[i], tem.defects.length > 0) }));
   const current = photos[shot] ?? photos[0];
-  const defectPhoto = tem.defects.length > 0 ? tem.photo_ids[1] : undefined;
+  const closeUp = defectPhoto(tem.photo_ids, tem.photo_slots, tem.defects.length > 0);
   const url = temUrl(tem.code);
 
   const rows = tem.checklist.map((r) => ({ name: r.criterion, ...CHECK_VIEW[r.result ?? "na"] }));
@@ -260,7 +265,7 @@ function Found({ tem }: { tem: ShownTem }) {
 
   const returnLine = !w || !phase ? undefined : phase === "active" ? `Còn ${w.days_left} ngày đổi trả · đến ${dayMonth(w.return_until)}` : phase === "existing" ? "Đã có yêu cầu đổi trả · Đang xem xét" : `Đã hết hạn đổi trả · ${dayMonth(w.return_until)}`;
   const forSale = tem.status === "live";
-  const link = phase === "active" ? { to: "#doi-tra", label: "Gửi yêu cầu đổi trả lỗi ẩn" } : phase === "existing" ? { to: "#doi-tra", label: `Xem yêu cầu ${tem.open_return_code}` } : undefined;
+  const link = phase === "active" ? { to: "#doi-tra", label: "Gửi yêu cầu đổi trả lỗi ẩn" } : phase === "existing" ? { to: "#doi-tra", label: `Xem yêu cầu ${tem.open_return_code}`, ghost: true } : undefined;
 
   async function copy() {
     await navigator.clipboard?.writeText(url).catch(() => undefined);
@@ -378,7 +383,7 @@ function Found({ tem }: { tem: ShownTem }) {
             {tem.defects.length > 0 ? (
               <div style={{ display: "flex", gap: "14px", alignItems: "flex-start" }}>
                 <div className="pic" style={{ width: "132px", flex: "none", aspectRatio: "1 / 1", borderRadius: "12px" }}>
-                  {defectPhoto ? <img alt={`Ảnh cận lỗi đã ghi nhận của ${tem.title} ${tem.code}`} src={imageUrl(defectPhoto)} /> : <div className="pp-slot">Ảnh cận lỗi</div>}
+                  {closeUp ? <img alt={`Ảnh cận lỗi đã ghi nhận của ${tem.title} ${tem.code}`} src={imageUrl(closeUp)} /> : <div className="pp-slot">Ảnh cận lỗi</div>}
                 </div>
                 <div style={{ minWidth: "0", display: "flex", flexDirection: "column", gap: "6px" }}>
                   <span className="pill st-wait" style={{ alignSelf: "flex-start" }}>{tem.defects.length} lỗi · ghi trên tem</span>
@@ -392,7 +397,7 @@ function Found({ tem }: { tem: ShownTem }) {
             <div>
               <p style={{ margin: "0 0 8px", fontSize: "14px", fontWeight: "700" }}>Hạng {tem.grade} · {GRADE[tem.grade].name}</p>
               <ul className="gscale" aria-label="Thang hạng kiểm định">
-                {(["A", "B", "C"] as const).map((g) => <li key={g} className={g === tem.grade ? "on" : "off"}><GradeStamp grade={g} /><span>{GRADE[g].name}</span></li>)}
+                {(["A", "B", "C"] as const).map((g) => <li key={g} className={g === tem.grade ? "on" : "off"}><GradeStamp grade={g} /><span>{GRADE_NOTE[g]}</span></li>)}
               </ul>
             </div>
           </div>

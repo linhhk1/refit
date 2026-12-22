@@ -10,9 +10,11 @@ import { StoreLayout } from "../components/StoreLayout";
 import { useToast } from "../components/Toast";
 import { phone as formatPhone, vnd } from "../lib/format";
 import { asRole, roleHome, type Role } from "../lib/roles";
+import { passwordOk } from "../lib/password";
 import { DEMO_PASSWORD, DEMO_STAFF, HOTLINE, HOTLINE_TEL, HOURS, DISTRICT_NAME, type District } from "../lib/site";
 import { ROLE_LABEL } from "../lib/status";
-import { estimate, type Estimate } from "./sell/estimate";
+import { FeeRows, PREVIEW_OF, RolePreview } from "./auth/previews";
+import { estimate } from "./sell/estimate";
 import "./Auth.css";
 
 type ApiDistrict = components["schemas"]["District"];
@@ -58,9 +60,8 @@ const norm = (v: string) => {
 };
 const isPhone = (v: string) => /^0\d{9}$/.test(v);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const pwOk = (v: string) => v.length >= 8 && /\d/.test(v) && /[a-zA-Z]/.test(v);
 /** 0 empty, 1 short, 2 no mix of letters and digits, 3 ok, 4 long. */
-const pwScore = (v: string) => (!v ? 0 : v.length < 8 ? 1 : !pwOk(v) ? 2 : v.length >= 12 ? 4 : 3);
+const pwScore = (v: string) => (!v ? 0 : v.length < 8 ? 1 : !passwordOk(v) ? 2 : v.length >= 12 ? 4 : 3);
 /** Only a path on this site: "//host" would leave it. */
 const safeNext = (next: string | null) => (next?.startsWith("/") && !next.startsWith("//") ? next : null);
 
@@ -81,20 +82,6 @@ function PasswordInput({ id, value, onChange, invalid, autoComplete, placeholder
 
 function Err({ id, children }: { id?: string; children: ReactNode }) {
   return <div id={id} className="err">{children}</div>;
-}
-
-/** Seller-facing breakdown: Giá bạn đặt − Hoa hồng ReFit = Bạn nhận được. */
-function FeeRows({ e }: { e: Estimate }) {
-  const rows = [
-    { cls: "calc-row", op: "", opCls: "calc-op none", label: "Giá bạn đặt", value: e.seller },
-    { cls: "calc-row", op: "−", opCls: "calc-op", label: `Hoa hồng ReFit (${e.pct}%)`, value: e.commission },
-    { cls: "calc-row calc-total", op: "=", opCls: "calc-op", label: "Bạn nhận được", value: e.receive },
-  ];
-  return (
-    <dl className="calc-rows">
-      {rows.map((r) => <div key={r.label} className={r.cls}><span className={r.opCls} aria-hidden="true">{r.op}</span><dt>{r.label}</dt><dd className="num">{vnd(r.value)}</dd></div>)}
-    </dl>
-  );
 }
 
 function IntroPanel({ tab, onOpenDemo }: { tab: Tab; onOpenDemo: () => void }) {
@@ -123,7 +110,7 @@ function IntroPanel({ tab, onOpenDemo }: { tab: Tab; onOpenDemo: () => void }) {
         <li><strong>7 ngày</strong><span>Đổi trả lỗi ẩn; ReFit giữ tiền đến hết hạn</span></li>
       </ul>
       {tab === "login"
-        ? <p style={{ margin: "0", fontSize: "14px", color: "#4F5973" }}>Dùng một tài khoản mẫu để vào thử trang của từng vai trò. <button type="button" className="link-btn" onClick={onOpenDemo} style={{ fontSize: "14px" }}>Mở tài khoản mẫu</button></p>
+        ? <p style={{ margin: "0", fontSize: "14px", color: "#4F5973" }}>Chọn một tài khoản mẫu để xem trước trang bạn sẽ vào sau khi đăng nhập. <button type="button" className="link-btn" onClick={onOpenDemo} style={{ fontSize: "14px" }}>Mở tài khoản mẫu</button></p>
         : <p style={{ margin: "0", fontSize: "14px", color: "#4F5973" }}>Chọn Người mua hoặc Người bán để xem các bước tiếp theo.</p>}
     </div>
   );
@@ -353,8 +340,8 @@ export default function Auth() {
     if (!name.trim()) e.name = "Vui lòng nhập họ và tên của bạn.";
     if (!isPhone(p)) e.phone = "Số điện thoại chưa đúng định dạng 10 số.";
     if (!isEmail(email.trim())) e.email = "Email chưa đúng định dạng.";
-    if (role === "seller" && !district) e.district = "Vui lòng chọn quận tại Hà Nội để ReFit xếp lịch kiểm định.";
-    if (!pwOk(rpw)) e.rpw = "Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số.";
+    if (!district) e.district = role === "seller" ? "Vui lòng chọn quận tại Hà Nội để ReFit xếp lịch kiểm định." : "Vui lòng chọn quận tại Hà Nội.";
+    if (!passwordOk(rpw)) e.rpw = "Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số.";
     if (!rpw2 || rpw2 !== rpw) e.rpw2 = "Mật khẩu nhập lại chưa khớp.";
     if (!agree) e.agree = "Vui lòng đồng ý với điều khoản và chính sách trước khi tiếp tục.";
     setErr(e);
@@ -425,12 +412,12 @@ export default function Auth() {
     });
   }
 
-  // The side panel follows the chosen role: a demo account on the login tab, the new role on the register tab.
+  // The side panel: what the picked demo account opens on, or on the register tab how the new role works.
   const done = view.kind === "done" ? view : null;
-  const panelRole: RegRole | null = done ? done.role : tab === "register" ? role : picked === "buyer" || picked === "seller" ? picked : null;
-  const panelTitle = panelRole === "buyer" ? "Mua đồ cũ trên ReFit diễn ra thế nào" : panelRole === "seller" ? "Bán đồ cũ trên ReFit diễn ra thế nào" : "Mỗi món đều được kiểm định tại nhà người bán";
-  const panelEyebrow = !panelRole ? "Pre-loved ReFit" : done ? "Bước tiếp theo" : `Vai trò ${ROLE_LABEL[panelRole]}`;
-  const pickedDemo = DEMOS.find((d) => d.role === picked);
+  const panelRole: RegRole | null = done ? done.role : tab === "register" ? role : null;
+  const pickedDemo = tab === "login" ? DEMOS.find((d) => d.role === picked) : undefined;
+  const panelTitle = pickedDemo ? `${PREVIEW_OF[pickedDemo.role]} · ${pickedDemo.name}` : panelRole === "buyer" ? "Mua đồ cũ trên ReFit diễn ra thế nào" : panelRole === "seller" ? "Bán đồ cũ trên ReFit diễn ra thế nào" : "Mỗi món đều được kiểm định tại nhà người bán";
+  const panelEyebrow = pickedDemo ? "Xem trước sau khi đăng nhập" : !panelRole ? "Pre-loved ReFit" : done ? "Bước tiếp theo" : `Vai trò ${ROLE_LABEL[panelRole]}`;
   const score = pwScore(rpw);
   const meterColor = score <= 1 ? "#B91C2E" : score === 2 ? "#B45309" : "#008053";
   const showTabs = view.kind === "form";
@@ -478,7 +465,7 @@ export default function Auth() {
                       <button type="button" className="demo-toggle" aria-expanded={demoOpen} aria-controls="demo-panel" onClick={() => setDemoOpen(!demoOpen)}><span style={{ display: "flex", flexDirection: "column" }}><strong style={{ fontSize: "15px" }}>Tài khoản mẫu để trải nghiệm nhanh</strong><span style={{ fontSize: "13px", color: "#2D354C" }}>{DEMOS.length} vai trò · mật khẩu chung <strong className="num">{DEMO_PASSWORD}</strong></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
                       {demoOpen && (
                         <div id="demo-panel" className="rise" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                          <p style={{ margin: "0", fontSize: "14px", color: "#4F5973" }}>Chọn một vai trò để tự điền thông tin đăng nhập.</p>
+                          <p style={{ margin: "0", fontSize: "14px", color: "#4F5973" }}>Chọn một vai trò để tự điền thông tin đăng nhập và xem trước trang bạn sẽ vào.</p>
                           <div className="demo-grid" role="group" aria-label="Chọn tài khoản mẫu theo vai trò">
                             {DEMOS.map((d) => (
                               <button key={d.role} type="button" className="demo" aria-pressed={picked === d.role} onClick={() => pickDemo(d)} aria-label={`${ROLE_LABEL[d.role]}, ${d.login}, ${d.name}`}><span className="demo-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[d.role]}></path></svg></span><span className="demo-tx"><strong>{ROLE_LABEL[d.role]}</strong><span className="num">{d.login}</span></span></button>
@@ -486,7 +473,7 @@ export default function Auth() {
                           </div>
                         </div>
                       )}
-                      {pickedDemo && <div className="rise" role="status" style={{ display: "flex", gap: "8px", alignItems: "flex-start", background: "#E3F9EF", color: "#005236", borderRadius: "10px", padding: "10px 12px", fontSize: "14px", fontWeight: "700" }}><span style={{ flex: "none", marginTop: "2px", display: "flex" }}>{CHECK(18, "2.4")}</span><span>Đã điền sẵn tài khoản {ROLE_LABEL[pickedDemo.role]} của {pickedDemo.name}. Bấm Đăng nhập để tiếp tục.</span></div>}
+                      {pickedDemo && <div className="rise" role="status" style={{ display: "flex", gap: "8px", alignItems: "flex-start", background: "#E3F9EF", color: "#005236", borderRadius: "10px", padding: "10px 12px", fontSize: "14px", fontWeight: "700" }}><span style={{ flex: "none", marginTop: "2px", display: "flex" }}>{CHECK(18, "2.4")}</span><span style={{ display: "flex", flexDirection: "column", gap: "2px", alignItems: "flex-start" }}><span>Đã điền sẵn tài khoản {ROLE_LABEL[pickedDemo.role]} của {pickedDemo.name}. Bấm Đăng nhập để tiếp tục.</span><a className="m-only auth-link" href="#auth-panel" style={{ color: "#005236", minHeight: "32px", alignItems: "center" }}>Xem trước trang của vai trò này bên dưới</a></span></div>}
                     </div>
 
                     <p style={{ margin: "0", textAlign: "center", color: "#2D354C" }}>Chưa có tài khoản? <button type="button" className="link-btn" onClick={() => toTab("register")}>Đăng ký ngay</button></p>
@@ -562,7 +549,7 @@ export default function Auth() {
                           </div>
                         </div>
                         <div>
-                          <label className="label" htmlFor="rg-district">{role === "seller" ? "Quận nơi để đồ tại Hà Nội" : "Quận sinh sống tại Hà Nội (không bắt buộc)"}</label>
+                          <label className="label" htmlFor="rg-district">{role === "seller" ? "Quận nơi để đồ tại Hà Nội" : "Quận sinh sống tại Hà Nội"}</label>
                           <select id="rg-district" className="field" value={district} onChange={(e) => setDistrict(DISTRICT_OPTIONS.find(([k]) => k === e.target.value)?.[0] ?? "")} aria-invalid={!!err.district}>
                             <option value="">Chọn quận</option>
                             {DISTRICT_OPTIONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -647,7 +634,7 @@ export default function Auth() {
                   <p style={{ margin: "0 0 2px", fontSize: "13px", fontWeight: "800", color: "#1E3AC8" }}>{panelEyebrow}</p>
                   <h2 style={{ margin: "0", fontSize: "22px", fontWeight: "800", lineHeight: "1.2" }}>{panelTitle}</h2>
                 </div>
-                {panelRole === "buyer" ? <BuyerJourney /> : panelRole === "seller" ? <SellerJourney /> : <IntroPanel tab={tab} onOpenDemo={() => setDemoOpen(true)} />}
+                {pickedDemo ? <RolePreview role={pickedDemo.role} /> : panelRole === "buyer" ? <BuyerJourney /> : panelRole === "seller" ? <SellerJourney /> : <IntroPanel tab={tab} onOpenDemo={() => setDemoOpen(true)} />}
               </aside>
             </div>
           </div>

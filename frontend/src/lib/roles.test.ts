@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asRole, canSection, roleHome, rolesWith, SECTION_PERMS } from "./roles";
+import { asRole, canSection, roleHome, rolesWith, SECTION_PERMS, STAFF_JOBS } from "./roles";
 
 describe("roles", () => {
   it("sends each role to a page it may open", () => {
@@ -15,6 +15,13 @@ describe("roles", () => {
     expect(rolesWith(SECTION_PERMS.qc)).toEqual(["admin", "inspector"]);
     expect(rolesWith(SECTION_PERMS.users)).toEqual(["admin"]);
     expect(canSection("inspector", "dispatch")).toBe(false);
+  });
+  it("lists delivery and return pickup as jobs of admin and courier", () => {
+    const who = Object.fromEntries(STAFF_JOBS.map(([job, perm]) => [job, rolesWith([perm])]));
+    expect(who["Lấy hàng tại nhà người bán, giao cho người mua"]).toEqual(["admin", "courier"]);
+    expect(who["Thu hồi món đổi trả"]).toEqual(["admin", "courier"]);
+    expect(who["Xác nhận đơn hàng"]).toEqual(["admin", "ops"]);
+    expect(who["Quản lý tài khoản và phân quyền"]).toEqual(["admin"]);
   });
   it("treats an unknown role as none", () => {
     expect(asRole("tech")).toBeNull();

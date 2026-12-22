@@ -6,9 +6,10 @@ import { vnd } from "../../lib/format";
 import { GRADE } from "../../lib/status";
 import { cartIndex, comboItems, GROUPS, useCartData, useCartWrite, useCombo, type ListingDetail } from "../catalog/data";
 import { PinIcon } from "../catalog/parts";
+import { defectPhoto } from "../../lib/photos";
 import { BULKY_SURCHARGE } from "../../lib/size";
 import { BULKY_NOTE, shipHint } from "../cart/ship";
-import { BuyBar, closeUps, Defects, DoneCard, Facts, Gallery, Journey, LABEL_PHOTO, LockFact, lowerFirst, Returns, TemSection, useScrolledPast, useTems, type Photo } from "./sections";
+import { BuyBar, Defects, DoneCard, Facts, Gallery, Journey, LABEL_PHOTO, LockFact, lowerFirst, Returns, TemSection, useScrolledPast, useTems, type Photo } from "./sections";
 
 export function ItemPage({ listing: l }: { listing: ListingDetail }) {
   const cart = useCartData().data;
@@ -28,9 +29,10 @@ export function ItemPage({ listing: l }: { listing: ListingDetail }) {
   const addCart = () => { if (!sold) write.mutate({ write: { kind: "listing", code: l.code }, message: `Đã thêm ${l.title} vào giỏ hàng.` }); };
   const group = GROUPS.find(([g]) => g === l.group)?.[1];
 
+  const closeUp = defectPhoto(l.photo_ids, l.photo_slots, l.defects.length > 0);
   const photos: Photo[] = [
     ...l.photo_ids.slice(0, 1).map((id): Photo => ({ tab: "items", src: imageUrl(id), contain: true, caption: `Toàn cảnh ${l.title} (${l.code})` })),
-    ...(tem ? closeUps(tem) : l.photo_ids.slice(1)).map((id): Photo => (l.defects.length
+    ...l.photo_ids.slice(1).map((id): Photo => (id === closeUp
       ? { tab: "defects", src: imageUrl(id), caption: `Cận cảnh Lỗi đã ghi nhận: ${l.defects.map(lowerFirst).join("; ")} (${l.code})` }
       : { tab: "items", src: imageUrl(id), caption: `${l.title} (${l.code})` })),
     { tab: "label", src: LABEL_PHOTO, caption: `Tem kiểm định QR của ${l.code}` },

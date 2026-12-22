@@ -33,6 +33,20 @@ export const canSection = (role: Role, section: Section) => canAny(role, SECTION
 export const can = (role: Role, perm: Perm) => PERMS[role].includes(perm);
 export const canAny = (role: Role, perms: readonly Perm[]) => perms.some((p) => can(role, p));
 
+/** The jobs in the staff permission matrix, each with the permission the API checks for it. */
+export const STAFF_JOBS: readonly (readonly [string, Perm])[] = [
+  ["Xác nhận đơn hàng", "orders"],
+  ["Ghép combo", "listings"],
+  ["Xác nhận lịch hẹn kiểm định", "appointments"],
+  ["Kiểm định tại nhà, làm sạch, chụp ảnh", "inspect"],
+  ["Ghi Lỗi đã ghi nhận, gửi phí, in Tem kiểm định QR", "inspect"],
+  ["Lấy hàng tại nhà người bán, giao cho người mua", "delivery"],
+  ["Thu hồi món đổi trả", "delivery"],
+  ["Xử lý Đổi trả 7 ngày với lỗi ẩn", "returns"],
+  ["Theo dõi chi trả cho người bán", "orders"],
+  ["Quản lý tài khoản và phân quyền", "accounts"],
+];
+
 /** Every role that holds at least one of `perms`, for route guards. */
 export const rolesWith = (perms: readonly Perm[]): readonly Role[] => ROLES.filter((r) => canAny(r, perms));
 

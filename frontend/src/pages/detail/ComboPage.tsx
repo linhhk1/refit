@@ -3,11 +3,12 @@ import { Link } from "react-router";
 import { imageUrl } from "../../api/client";
 import { GradeStamp } from "../../components/GradeStamp";
 import { useErrorToast, useToast } from "../../components/Toast";
+import { defectPhoto } from "../../lib/photos";
 import { vnd } from "../../lib/format";
 import { cartIndex, comboSource, ITEM_TYPES, photoAlt, useCartData, useCartWrite, type ComboDetail, type Listing } from "../catalog/data";
 import { defectColor, defectText, PinIcon, Tick } from "../catalog/parts";
 import { configFromCodes, drop, initialConfig, restore, summarize, swap, undrop, type Config, type Row } from "./config";
-import { BuyBar, closeUps, Defects, DoneCard, Facts, Gallery, Journey, LABEL_PHOTO, LockFact, lowerFirst, Returns, TemSection, useScrolledPast, useTems, type Photo } from "./sections";
+import { BuyBar, Defects, DoneCard, Facts, Gallery, Journey, LABEL_PHOTO, LockFact, lowerFirst, Returns, TemSection, useScrolledPast, useTems, type Photo } from "./sections";
 
 const joinVi = (a: readonly string[]) => (a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} và ${a[a.length - 1]}`);
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -58,7 +59,8 @@ export function ComboPage({ combo: c }: { combo: ComboDetail }) {
     ...s.live.map((l): Photo => ({ tab: "items", src: imageUrl(l.image_id), caption: `${l.title} (${l.code}) · Hạng ${l.grade} · ${defectText(l.defects)}` })),
     ...s.live.flatMap((l) => {
       const t = byCode.get(l.code);
-      return t && t.defects.length ? closeUps(t).map((id): Photo => ({ tab: "defects", src: imageUrl(id), caption: `Cận cảnh ${t.defects.map(lowerFirst).join("; ")} của ${l.title} (${l.code})` })) : [];
+      const id = t && defectPhoto(t.photo_ids, t.photo_slots, t.defects.length > 0);
+      return id ? [{ tab: "defects", src: imageUrl(id), caption: `Cận cảnh ${t.defects.map(lowerFirst).join("; ")} của ${l.title} (${l.code})` } satisfies Photo] : [];
     }),
     { tab: "label", src: LABEL_PHOTO, caption: "Tem kiểm định QR dán trên từng món trong combo" },
   ];
@@ -71,7 +73,7 @@ export function ComboPage({ combo: c }: { combo: ComboDetail }) {
       <div className="wrap" style={{ paddingTop: "20px" }}>
         <nav aria-label="Đường dẫn trang" style={{ fontSize: "14px", color: "#4F5973", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}><Link to="/" style={{ color: "#2D354C" }}>Trang chủ</Link><span aria-hidden="true">/</span><Link to="/combos" style={{ color: "#2D354C" }}>Combo</Link><span aria-hidden="true">/</span><span aria-current="page" style={{ color: "#0E1635", fontWeight: "700" }}>{c.name}</span></nav>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "32px 40px", marginTop: "18px", alignItems: "flex-start" }}>
-          <Gallery key={s.chosen.join()} photos={photos} sold={false} />
+          <Gallery itemSet={s.chosen.join()} photos={photos} sold={false} />
           <section aria-labelledby="p-title" style={{ flex: "2 1 400px", minWidth: "0" }}>
             <div className="buy">
               <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>

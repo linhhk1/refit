@@ -7,9 +7,9 @@ import { Link } from "react-router";
 import { api, imageUrl } from "../../api/client";
 import { StatusPill } from "../../components/StatusPill";
 import { useToast } from "../../components/Toast";
-import { date, dayMonth, phone, vnd } from "../../lib/format";
-import { RETURN_ISSUE, RETURN_REJECT_REASON, RETURN_STATUS, returnView } from "../../lib/status";
-import { useAdminReturns, useCouriers, useFail, useParam, useRefreshAdmin, type S } from "./shared";
+import { date, dayMonth, isoDate, phone, vnd } from "../../lib/format";
+import { issueText, RETURN_REJECT_REASON, RETURN_STATUS, returnView } from "../../lib/status";
+import { longDate, SLOTS, useAdminReturns, useCouriers, useFail, useParam, useRefreshAdmin, useSummary, type S } from "./shared";
 import { Chips, CourierSelect, Empty, Fold, I, Pic, Tag, Timeline, type StepState, type Tone } from "./ui";
 
 type Return = S["ReturnOut"];
@@ -26,11 +26,19 @@ const DECISIONS: readonly { key: Decision; label: string }[] = [
   { key: "reject", label: "Từ chối yêu cầu" },
 ];
 const RETURN_DAYS = 7;
+/** How many days ahead, from tomorrow, a pickup can be booked. */
+const PICKUP_DAYS = 5;
 const OPEN: readonly S["ReturnStatus"][] = ["new", "accepted"];
 
 /** "Ngăn kéo kẹt ray, không kéo ra được." → the buyer's words without the closing full stop. */
-const headline = (r: Return) => (r.description.trim().replace(/\.$/, "") || RETURN_ISSUE[r.issue]);
+const headline = (r: Return) => (r.description.trim().replace(/\.$/, "") || issueText(r.issues));
 const dayText = (r: Return) => (r.window_day === null ? "" : `Gửi ngày ${r.window_day}/${RETURN_DAYS}${r.status === "new" ? ` · còn ${RETURN_DAYS - r.window_day} ngày` : ""}`);
+/** "Thứ Hai 14/12 · 8:00–11:00" */
+const pickupText = (day: string, hours: string) => `${longDate(day).split(",")[0]} ${dayMonth(day)} · ${hours}`;
+function pickupOptions(today: string) {
+  const [y, m, d] = today.split("-").map(Number) as [number, number, number];
+  return Array.from({ length: PICKUP_DAYS }, (_, i) => isoDate(new Date(y, m - 1, d + 1 + i))).flatMap((day) => SLOTS.map((s) => ({ day, slot: s.key, label: pickupText(day, s.label) })));
+}
 const outcome = (r: Return) =>
   r.status === "rejected" && r.reject_reason ? `Từ chối · ${RETURN_REJECT_REASON[r.reject_reason]}`
   : r.status === "refunded" ? (r.resolution === "swap" ? "Chấp nhận · đã đổi món · đã trả món về người bán" : `Chấp nhận · đã hoàn ${vnd(r.refund_amount ?? r.listed_price)} · đã trả món về người bán`)
@@ -63,11 +71,12 @@ export default function ReturnsTab() {
             <ul style={{ listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
               {arch.map((r) => (
                 <li key={r.code} className="card" style={{ padding: "14px 16px", display: "flex", flexWrap: "wrap", gap: "10px 16px", alignItems: "center" }}>
-                  <Pic className="thumb-sq" src={imageUrl(r.photo_ids[0])} alt={`Ảnh người mua gửi cho ${r.code}: ${headline(r)}`} />
+                  <Pic className="thumb-sq" src={imageUrl(r.photo_ids[0])} alt={`Ảnh người mua gửi cho ${r.code}: ${headline(r)}`}>{r.video_id && <video src={imageUrl(r.video_id)} preload="metadata" muted playsInline aria-label={`Video người mua gửi cho ${r.code}`} />}</Pic>
                   <div style={{ flex: "1 1 280px", minWidth: "0", fontSize: "14px" }}>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px", alignItems: "baseline" }}><strong className="num" style={{ fontSize: "16px" }}>{r.code}</strong><span className="num" style={{ color: "#4F5973" }}>Gửi {date(r.created_at)}{r.decided_at ? ` · Đã xử lý ${dayMonth(r.decided_at)}` : ""}</span></div>
                     <p style={{ margin: "2px 0 0" }}><strong>{headline(r)}</strong> · <span className="num">{r.listing.code}</span> · <span className="num">Đơn {r.order_code}</span> · {dayText(r)}</p>
                     <p style={{ margin: "2px 0 0", color: "#2D354C" }}>{outcome(r)}</p>
+                    {r.note && <p style={{ margin: "2px 0 0", color: "#2D354C", overflowWrap: "anywhere" }}>Ghi chú gửi người mua: {r.note}</p>}
                   </div>
                   <Tag tone={TONE[r.status]}>{label(r)}</Tag>
                 </li>
@@ -90,6 +99,10 @@ function ReturnCard({ r }: { r: Return }) {
   const [decision, setDecision] = useState<Decision | "">(r.actions.includes("accept") ? r.preferred : "");
   const [courier, setCourier] = useState("");
   const couriers = useCouriers().data ?? [];
+  const today = useSummary().data?.today;
+  const pickups = today ? pickupOptions(today) : [];
+  const [pickup, setPickup] = useState("");
+  const [note, setNote] = useState("");
   const [reason, setReason] = useState<S["RejectReason"] | "">("");
   const [tried, setTried] = useState(false);
   const deciding = r.actions.includes("accept") || r.actions.includes("reject");
@@ -104,13 +117,14 @@ function ReturnCard({ r }: { r: Return }) {
   });
 
   const accepting = decision === "refund" || decision === "swap";
-  const errs = { check: !check, dec: !decision, courier: accepting && !courier, reason: decision === "reject" && !reason };
+  const errs = { check: !check, dec: !decision, courier: accepting && (!courier || !pickup), reason: decision === "reject" && (!reason || !note.trim()) };
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
     setTried(true);
     if (errs.check || errs.dec || errs.courier || errs.reason) return;
-    if (decision === "reject" && reason) patch.mutate({ body: { action: "reject", reject_reason: reason }, done: "Đã lưu quyết định từ chối và gửi thông báo cho người mua." });
-    else if (decision === "refund" || decision === "swap") patch.mutate({ body: { action: "accept", resolution: decision, courier_id: Number(courier) }, done: "Đã chấp nhận yêu cầu đổi trả, tạo lệnh thu hồi cho Giao vận và hủy khoản chi trả cho người bán." });
+    if (decision === "reject" && reason) patch.mutate({ body: { action: "reject", reject_reason: reason, note: note.trim() }, done: "Đã lưu quyết định từ chối và gửi thông báo cho người mua." });
+    const at = pickups.find((p) => p.label === pickup);
+    if (accepting && at) patch.mutate({ body: { action: "accept", resolution: decision, courier_id: Number(courier), pickup_date: at.day, pickup_slot: at.slot, note: note.trim() }, done: "Đã chấp nhận yêu cầu đổi trả, tạo lịch thu hồi cho Giao vận và hủy khoản chi trả cho người bán." });
   };
   const pickCheck = (k: "no" | "yes") => {
     setCheck(k);
@@ -124,7 +138,7 @@ function ReturnCard({ r }: { r: Return }) {
   const refund = r.refund_amount ?? r.listed_price;
   const after: { label: string; state: StepState }[] = r.status === "refunded"
     ? [{ label: "Thu hồi miễn phí", state: "done" }, { label: "Trả món về người bán", state: "done" }, { label: r.resolution === "swap" ? "Đã đổi món" : `Đã hoàn ${vnd(refund)}`, state: "done" }]
-    : [{ label: r.courier_name ? `Thu hồi · ${r.courier_name}` : "Giao vận thu hồi miễn phí", state: "now" }, { label: "Trả món về người bán", state: "todo" }, { label: r.resolution === "swap" ? "Đổi món, bù trừ chênh lệch" : r.refund_amount !== null ? `Hoàn ${vnd(refund)}` : `Hoàn ${vnd(refund)} và phần phí giao`, state: "todo" }];
+    : [{ label: ["Thu hồi", r.pickup_date && r.pickup_hours && pickupText(r.pickup_date, r.pickup_hours), r.courier_name].filter(Boolean).join(" · "), state: "now" }, { label: "Trả món về người bán", state: "todo" }, { label: r.resolution === "swap" ? "Đổi món, bù trừ chênh lệch" : r.refund_amount !== null ? `Hoàn ${vnd(refund)}` : `Hoàn ${vnd(refund)} và phần phí giao`, state: "todo" }];
 
   return (
     <article className="card card-pad" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }} aria-label={`Yêu cầu ${r.code}`}>
@@ -132,7 +146,7 @@ function ReturnCard({ r }: { r: Return }) {
         <div>
           <div style={{ display: "flex", gap: "10px", alignItems: "baseline", flexWrap: "wrap" }}><strong className="num" style={{ fontSize: "20px" }}>{r.code}</strong><span className="num" style={{ fontSize: "13px", color: "#4F5973" }}>Gửi {date(r.created_at)}{r.decided_at ? ` · Đã quyết định ${dayMonth(r.decided_at)}` : ""}</span></div>
           <strong style={{ display: "block", fontSize: "16px", marginTop: "2px" }}>{headline(r)}</strong>
-          <span style={{ fontSize: "13px", color: "#4F5973" }}>Loại lỗi: {RETURN_ISSUE[r.issue]}</span>
+          <span style={{ fontSize: "13px", color: "#4F5973" }}>Loại lỗi: {issueText(r.issues)}</span>
         </div>
         <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
           {r.status === "new" && <span style={{ display: "inline-flex", gap: "4px", alignItems: "center", fontSize: "13px", fontWeight: "700", color: "#B91C2E" }}>{I.clockSm}Hạn phản hồi {dayMonth(r.answer_by)}</span>}
@@ -144,8 +158,8 @@ function ReturnCard({ r }: { r: Return }) {
         <div style={{ flex: "1 1 420px", maxWidth: "560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "12px" }}>
           <div className="ev" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px" }}>
             <figure style={{ margin: "0", display: "flex", flexDirection: "column", gap: "6px" }}>
-              <Pic src={imageUrl(r.photo_ids[0])} alt={`Ảnh người mua gửi cho ${r.code}: ${headline(r)}`} style={{ aspectRatio: "1 / 1", borderRadius: "12px" }}><StatusPill tone="st-prep" style={{ position: "absolute", left: "8px", top: "8px", background: "#FFFFFF" }}>Người mua gửi</StatusPill></Pic>
-              <figcaption style={{ fontSize: "12px", color: "#4F5973" }}>{r.photo_ids.length} ảnh người mua gửi kèm</figcaption>
+              <Pic src={imageUrl(r.photo_ids[0])} alt={`Ảnh người mua gửi cho ${r.code}: ${headline(r)}`} style={{ aspectRatio: "1 / 1", borderRadius: "12px" }}>{r.video_id && <video src={imageUrl(r.video_id)} controls preload="metadata" playsInline aria-label={`Video người mua gửi cho ${r.code}: ${headline(r)}`} />}<StatusPill tone="st-prep" style={{ position: "absolute", left: "8px", top: "8px", background: "#FFFFFF" }}>Người mua gửi</StatusPill></Pic>
+              <figcaption style={{ fontSize: "12px", color: "#4F5973" }}>{r.video_id ? "1 video" : `${r.photo_ids.length} ảnh`} người mua gửi kèm</figcaption>
             </figure>
             <figure style={{ margin: "0", display: "flex", flexDirection: "column", gap: "6px" }}>
               <Pic src={imageUrl(r.listing.image_id)} alt={`Ảnh ReFit chụp ${r.listing.code} lúc kiểm định`} style={{ aspectRatio: "1 / 1", borderRadius: "12px" }}><StatusPill tone="st-done" style={{ position: "absolute", left: "8px", top: "8px" }}>Ảnh ReFit lúc kiểm định</StatusPill></Pic>
@@ -196,9 +210,18 @@ function ReturnCard({ r }: { r: Return }) {
           </fieldset>
           {accepting && (
             <>
-              <div style={{ maxWidth: "360px" }}><CourierSelect id={`rc-${r.code}`} label="Phân công Giao vận thu hồi miễn phí" couriers={couriers} value={courier} onChange={setCourier} invalid={tried && errs.courier} /></div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+                <div style={{ flex: "1 1 220px" }}><CourierSelect id={`rc-${r.code}`} label="Phân công Giao vận thu hồi miễn phí" couriers={couriers} value={courier} onChange={setCourier} invalid={tried && !courier} /></div>
+                <div style={{ flex: "1 1 220px" }}>
+                  <label className="label" htmlFor={`rp-${r.code}`}>Ngày và khung giờ thu hồi</label>
+                  <select id={`rp-${r.code}`} className="field" value={pickup} onChange={(ev) => setPickup(ev.target.value)} aria-invalid={tried && !pickup}>
+                    <option value="">Chọn khung giờ</option>
+                    {pickups.map((p) => <option key={p.label}>{p.label}</option>)}
+                  </select>
+                </div>
+              </div>
               <p style={{ margin: "0", fontSize: "13px", color: "#2D354C" }}>Khi chấp nhận đổi trả, hệ thống tự động hủy khoản chi trả món này cho người bán và tạo lệnh trả món về người bán.</p>
-              {tried && errs.courier && <div className="err" style={{ margin: "0" }}>Phân công Giao vận thu hồi khi chấp nhận đổi trả.</div>}
+              {tried && errs.courier && <div className="err" style={{ margin: "0" }}>Phân công Giao vận và khung giờ thu hồi khi chấp nhận đổi trả.</div>}
             </>
           )}
           {decision === "reject" && (
@@ -207,9 +230,13 @@ function ReturnCard({ r }: { r: Return }) {
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 {(Object.keys(RETURN_REJECT_REASON) as S["RejectReason"][]).map((k) => <label key={k} className="opt" data-on={reason === k}><input type="radio" name={`rs-${r.code}`} checked={reason === k} onChange={() => setReason(k)} /><span>{RETURN_REJECT_REASON[k]}</span></label>)}
               </div>
-              {tried && errs.reason && <div className="err">Chọn lý do từ chối.</div>}
             </fieldset>
           )}
+          <div>
+            <label className="label" htmlFor={`nt-${r.code}`}>Ghi chú phản hồi người mua</label>
+            <textarea id={`nt-${r.code}`} className="field" value={note} maxLength={500} onChange={(ev) => setNote(ev.target.value)} placeholder="Nêu rõ kết quả đối chiếu tem và thời gian thu hồi hoặc hoàn tiền" aria-invalid={tried && decision === "reject" && !note.trim()} style={{ minHeight: "72px" }} />
+            {tried && errs.reason && <div className="err">Chọn lý do từ chối và nhập ghi chú gửi người mua.</div>}
+          </div>
           <div className="m-stack" style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}><button type="submit" className="btn btn-ink" disabled={patch.isPending}>Lưu quyết định và thông báo người mua</button></div>
         </form>
       )}
@@ -218,6 +245,7 @@ function ReturnCard({ r }: { r: Return }) {
         <div className="rise" style={{ background: "#E3F9EF", border: "1.5px solid #006B46", borderRadius: "16px", padding: "18px", display: "flex", flexDirection: "column", gap: "14px" }}>
           <div style={{ display: "flex", gap: "10px", alignItems: "center", color: "#005236" }}><span style={{ width: "32px", height: "32px", borderRadius: "999px", background: "#008053", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{I.done}</span><strong style={{ fontSize: "16px" }}>{outcome(r)}</strong></div>
           <Timeline label={`Các bước sau khi chấp nhận ${r.code}`} steps={after} />
+          {r.note && <p style={{ margin: "0", fontSize: "13px", color: "#005236", overflowWrap: "anywhere" }}>Ghi chú gửi người mua: {r.note}</p>}
           {r.actions.includes("complete") && <button type="button" className="btn btn-ink" style={{ alignSelf: "flex-start" }} disabled={patch.isPending} onClick={() => patch.mutate({ body: { action: "complete" }, done: `${r.code}: đã thu hồi món và hoàn tất ${r.resolution === "swap" ? "đổi món" : "hoàn tiền"}.` })}>{r.resolution === "swap" ? "Đã thu hồi · hoàn tất đổi món" : "Đã thu hồi · hoàn tất hoàn tiền"}</button>}
         </div>
       )}

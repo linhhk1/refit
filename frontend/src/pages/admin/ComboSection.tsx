@@ -1,7 +1,7 @@
-// "Combo đang mở bán": the buyable combos with their items and swap suggestions, and the builder that
-// makes a new ReFit combo from live single listings. The combo rule is previewed by comboRule.ts and
+// "Combo đang mở bán": the combos with their items and swap suggestions, the ones taken off sale included,
+// and the builder that makes a ReFit combo from live single listings or changes one. The combo rule is previewed by comboRule.ts and
 // checked again by the backend on save.
-import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { api, imageUrl } from "../../api/client";
 import { GradeStamp } from "../../components/GradeStamp";
@@ -14,6 +14,7 @@ import { adminKey, useCan, useFail, useParam, useRefreshAdmin, type S } from "./
 import { I, Pic } from "./ui";
 
 type Listing = S["AdminListing"];
+type Combo = S["AdminCombo"];
 const GROUPS: readonly ComboGroup[] = ["hoc_tap", "sua_soan"];
 
 /** "Bàn học/bàn làm việc" → "bàn học", for the one-line swap suggestion. */
@@ -25,24 +26,31 @@ export default function ComboSection({ listings }: { listings: readonly Listing[
   const refresh = useRefreshAdmin();
   const canEdit = useCan("listings");
   const [ghep, setGhep] = useParam("ghep", "");
-  const builder = ghep === "1";
   const formRef = useRef<HTMLFormElement>(null);
   const [ask, setAsk] = useState("");
 
-  const cards = useQuery({ queryKey: adminKey("combos"), queryFn: () => api.get<S["ComboCard"][]>("/combos") });
-  const details = useQueries({
-    queries: (cards.data ?? []).map((c) => ({ queryKey: adminKey(`combo-${c.code}`), queryFn: () => api.get<S["ComboDetail"]>(`/combos/${c.code}`) })),
-  });
+  const cards = useQuery({ queryKey: adminKey("combos"), queryFn: () => api.get<Combo[]>("/admin/combos") });
+  // ?ghep=1 opens an empty builder, ?ghep=C-HT01 that combo.
+  const editing = cards.data?.find((c) => c.code === ghep && c.source !== "seller_set");
+  const builder = ghep === "1" || !!editing;
 
   useEffect(() => {
     if (builder) requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
-  }, [builder]);
+  }, [builder, ghep]);
 
   const remove = useMutation({
     mutationFn: (code: string) => api.delete<void>(`/admin/combos/${code}`),
     onSuccess: (_, code) => {
       setAsk("");
       toast(`Đã tạm gỡ ${code} khỏi trang Combo.`);
+      refresh();
+    },
+    onError: fail,
+  });
+  const reopen = useMutation({
+    mutationFn: (code: string) => api.post<Combo>(`/admin/combos/${code}/reopen`),
+    onSuccess: (_, code) => {
+      toast(`Đã mở bán lại ${code}.`);
       refresh();
     },
     onError: fail,
@@ -55,13 +63,12 @@ export default function ComboSection({ listings }: { listings: readonly Listing[
         {canEdit && !builder && <button type="button" className="btn btn-text" onClick={() => setGhep("1")}>{I.plus}Ghép combo mới</button>}
       </div>
 
-      {canEdit && builder && <Builder ref={formRef} listings={listings} onClose={() => setGhep("")} />}
+      {canEdit && builder && <Builder key={ghep} ref={formRef} listings={listings} combo={editing} onClose={() => setGhep("")} />}
 
       {cards.isError && <p role="alert" style={{ margin: "0" }}>Không tải được danh sách combo. <button type="button" className="btn btn-text btn-sm" onClick={() => cards.refetch()}>Thử lại</button></p>}
       <div className="combos" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "16px" }} role="list" aria-labelledby="cb-h">
-        {(cards.data ?? []).map((c, i) => {
-          const d = details[i]?.data;
-          const slots = d?.slots ?? [];
+        {(cards.data ?? []).map((c) => {
+          const slots = c.slots;
           const setOnly = c.source === "seller_set";
           const swaps = slots.flatMap((s) => (s.swaps[0] ? [`${shortType(s.swaps[0].type_name)} ${s.swaps[0].code}`] : []));
           const asking = ask === c.code;
@@ -74,6 +81,7 @@ export default function ComboSection({ listings }: { listings: readonly Listing[
                   <div className="mosaic">{slots.slice(0, 4).map((s) => <Pic key={s.listing.code} src={imageUrl(s.listing.image_id)} alt={altOf(s.listing)} />)}</div>
                 )}
                 <StatusPill tone={setOnly ? "st-prep" : "st-wait"} style={{ position: "absolute", top: "10px", left: "10px" }}>{setOnly ? `Nguyên bộ từ 1 người bán · ${c.districts[0] ?? ""}` : `ReFit ghép · ${c.seller_count} người bán`}</StatusPill>
+                {(!c.active || !c.buyable) && <span className="a-tag a-grey" style={{ position: "absolute", top: "10px", right: "10px", background: "#FFFFFF" }}>{c.active ? "Đang ẩn · thiếu món" : "Đã tạm gỡ"}</span>}
               </div>
               <div style={{ padding: "16px", display: "flex", flexDirection: "column", gap: "12px", flex: "1" }}>
                 <div>
@@ -98,7 +106,10 @@ export default function ComboSection({ listings }: { listings: readonly Listing[
                 </div>
                 {canEdit && !setOnly && (
                   <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <button type="button" className="btn btn-sm a-del" disabled={remove.isPending} onClick={() => (asking ? remove.mutate(c.code) : setAsk(c.code))}>{asking ? "Bấm lần nữa để gỡ" : "Tạm gỡ combo"}</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setGhep(c.code)}>Chỉnh món trong combo</button>
+                    {c.active
+                      ? <button type="button" className="btn btn-sm a-del" disabled={remove.isPending} onClick={() => (asking ? remove.mutate(c.code) : setAsk(c.code))}>{asking ? "Bấm lần nữa để gỡ" : "Tạm gỡ combo"}</button>
+                      : <button type="button" className="btn btn-ghost btn-sm" disabled={reopen.isPending} onClick={() => reopen.mutate(c.code)}>Mở bán lại</button>}
                     {asking && <button type="button" className="btn btn-text btn-sm" onClick={() => setAsk("")}>Giữ lại</button>}
                   </div>
                 )}
@@ -112,13 +123,13 @@ export default function ComboSection({ listings }: { listings: readonly Listing[
   );
 }
 
-function Builder({ ref, listings, onClose }: { ref: Ref<HTMLFormElement>; listings: readonly Listing[]; onClose: () => void }) {
+function Builder({ ref, listings, combo, onClose }: { ref: Ref<HTMLFormElement>; listings: readonly Listing[]; combo: Combo | undefined; onClose: () => void }) {
   const toast = useToast();
   const fail = useFail();
   const refresh = useRefreshAdmin();
-  const [name, setName] = useState("");
-  const [group, setGroup] = useState<ComboGroup>("hoc_tap");
-  const [picks, setPicks] = useState<string[]>([]);
+  const [name, setName] = useState(combo?.name ?? "");
+  const [group, setGroup] = useState<ComboGroup>(GROUPS.find((g) => g === combo?.group) ?? "hoc_tap");
+  const [picks, setPicks] = useState<string[]>(combo?.slots.map((s) => s.listing.code) ?? []);
   const [tried, setTried] = useState(false);
 
   const cands = listings.filter((l) => l.status === "live" && l.group === group && !l.whole_set_only && !l.locked);
@@ -128,9 +139,9 @@ function Builder({ ref, listings, onClose }: { ref: Ref<HTMLFormElement>; listin
   const total = picked.reduce((sum, l) => sum + l.listed_price, 0);
 
   const save = useMutation({
-    mutationFn: (body: S["ComboIn"]) => api.post<S["ComboDetail"]>("/admin/combos", body),
-    onSuccess: (combo) => {
-      toast(`Đã tạo combo mới ${combo.code} và hiển thị trên trang Combo.`);
+    mutationFn: (body: S["ComboPatch"]) => (combo ? api.patch<Combo>(`/admin/combos/${combo.code}`, body) : api.post<S["ComboDetail"]>("/admin/combos", { ...body, group } satisfies S["ComboIn"])),
+    onSuccess: (saved) => {
+      toast(combo ? `Đã lưu món mới cho ${saved.code}.` : `Đã tạo combo mới ${saved.code} và hiển thị trên trang Combo.`);
       refresh();
       onClose();
     },
@@ -140,13 +151,13 @@ function Builder({ ref, listings, onClose }: { ref: Ref<HTMLFormElement>; listin
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
     setTried(true);
-    if (errors.length === 0) save.mutate({ name: name.trim(), group, listing_codes: picked.map((l) => l.code) });
+    if (errors.length === 0) save.mutate({ name: name.trim(), listing_codes: picked.map((l) => l.code) });
   };
 
   return (
     <form ref={ref} className="card card-pad rise" onSubmit={submit} noValidate aria-labelledby="bd-h" style={{ padding: "22px", border: "2px solid #1E3AC8", display: "flex", flexDirection: "column", gap: "18px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", alignItems: "flex-start" }}>
-        <div><h3 id="bd-h" style={{ margin: "0", fontSize: "20px", fontWeight: "800" }}>Ghép combo mới (ReFit ghép)</h3><p style={{ margin: "4px 0 0", fontSize: "14px", color: "#4F5973", maxWidth: "720px" }}>Quy tắc ghép: đủ món chính của nhóm và tối thiểu 3 món. Không ghép tin thuộc bộ Chỉ bán cả bộ.</p></div>
+        <div><h3 id="bd-h" style={{ margin: "0", fontSize: "20px", fontWeight: "800" }}>{combo ? `Chỉnh món trong combo ${combo.code}` : "Ghép combo mới (ReFit ghép)"}</h3><p style={{ margin: "4px 0 0", fontSize: "14px", color: "#4F5973", maxWidth: "720px" }}>Quy tắc ghép: đủ món chính của nhóm và tối thiểu 3 món. Không ghép tin thuộc bộ Chỉ bán cả bộ.</p></div>
         <button type="button" className="icon-btn" aria-label="Đóng ghép combo" onClick={onClose} style={{ borderColor: "transparent", flex: "none" }}>{I.close}</button>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "24px" }}>
@@ -154,7 +165,7 @@ function Builder({ ref, listings, onClose }: { ref: Ref<HTMLFormElement>; listin
           <div style={{ display: "flex", flexWrap: "wrap", gap: "14px", alignItems: "flex-end" }}>
             <div style={{ flex: "1 1 280px" }}><label className="label" htmlFor="cb-name">Tên combo hiển thị</label><input id="cb-name" className="field" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ví dụ: Góc học tập chân sắt gọn nhẹ" aria-invalid={tried && !name.trim()} /></div>
             <div><span className="label">Nhóm combo</span><div className="seg" role="group" aria-label="Nhóm combo" style={{ background: "#E9EEF5" }}>
-              {GROUPS.map((g) => <button key={g} type="button" className="seg-btn" aria-pressed={group === g} onClick={() => { setGroup(g); setPicks([]); }}>{GROUP_NAME[g]}</button>)}
+              {GROUPS.map((g) => <button key={g} type="button" className="seg-btn" aria-pressed={group === g} disabled={!!combo} onClick={() => { setGroup(g); setPicks([]); }}>{GROUP_NAME[g]}</button>)}
             </div></div>
           </div>
           <div>
@@ -192,7 +203,7 @@ function Builder({ ref, listings, onClose }: { ref: Ref<HTMLFormElement>; listin
           </div>
           {tried && errors.length > 0 && <div role="alert" style={{ display: "flex", flexDirection: "column", gap: "2px" }}>{errors.map((e) => <span key={e} className="err" style={{ margin: "0" }}>{e}</span>)}</div>}
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <button type="submit" className="btn btn-ink" style={{ flex: "1 1 auto" }} disabled={save.isPending}>Lưu và mở bán combo</button>
+            <button type="submit" className="btn btn-ink" style={{ flex: "1 1 auto" }} disabled={save.isPending}>{combo && !combo.active ? "Lưu món trong combo" : "Lưu và mở bán combo"}</button>
             <button type="button" className="btn a-quiet" onClick={onClose}>Hủy</button>
           </div>
         </aside>

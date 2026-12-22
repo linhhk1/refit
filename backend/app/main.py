@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app import admin, cart, images, listings, orders, returns, seller, users
+from app import account, admin, cart, images, listings, orders, returns, seller, users
 from app.config import settings
 from app.db import Base, SessionLocal, engine
 from app.seed.loader import seed_if_empty
@@ -19,7 +19,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Pre-loved ReFit API", lifespan=lifespan)
-for module in (users, listings, cart, orders, returns, seller, admin, images):
+for module in (users, account, listings, cart, orders, returns, seller, admin, images):
     app.include_router(module.router)
 
 

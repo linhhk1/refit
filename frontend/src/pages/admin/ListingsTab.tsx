@@ -11,7 +11,7 @@ import { useToast } from "../../components/Toast";
 import { COMMIT_DAYS, date, dayMonth, vnd } from "../../lib/format";
 import { LISTING_STATUS } from "../../lib/status";
 import ComboSection from "./ComboSection";
-import { onDispatchBoard, useAdminAppointments, useAdminListings, useParam, type S } from "./shared";
+import { onDispatchBoard, photoIn, useAdminAppointments, useAdminListings, useParam, type S } from "./shared";
 import { Chips, Empty, I, Pic, SearchBox } from "./ui";
 
 type Listing = S["AdminListing"];
@@ -145,7 +145,7 @@ export default function ListingsTab() {
         {!data && !isError && <p role="status" style={{ margin: "0", color: "#4F5973" }}>Đang tải tin đăng…</p>}
         {data && shown.length > 0 && (
           <>
-            <div style={{ overflowX: "auto" }}>
+            <div style={{ overflowX: "auto", position: "relative" }}>
               <table className="t t-cards t-lst" style={{ minWidth: "1700px" }}>
                 <thead><tr>
                   <th scope="col" style={{ width: "19%" }}>Món</th><th scope="col" style={{ width: "10%" }}>Người bán và quận</th><th scope="col" style={{ width: "4%" }}>Hạng</th>
@@ -214,7 +214,7 @@ function TodoRow({ l, sent, onView, onAct }: { l: Listing; sent: boolean; onView
 
 function Detail({ ref, l, sent, onClose, onAct }: { ref: Ref<HTMLDivElement>; l: Listing; sent: boolean; onClose: () => void; onAct: () => void }) {
   const inspector = useAdminAppointments().data?.find((a) => a.code === l.appointment_code)?.inspector_name;
-  const defImg = l.defects.length ? imageUrl(l.refit_photo_ids[2] ?? l.refit_photo_ids[1]) : undefined;
+  const defImg = l.defects.length ? imageUrl(photoIn(l, "defect")) : undefined;
   const live = l.status === "live" && l.day !== null;
   const comNote = l.reduced ? `${l.commission_pct}% giá gốc, giảm 30% từ ngày 15` : `${l.commission_pct}% giá gốc, trừ vào tiền người bán`;
   const w = (v: number) => pct((v / l.listed_price) * 100);

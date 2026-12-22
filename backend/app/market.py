@@ -118,12 +118,21 @@ SELLER_ACTIONS = (ListingAction.accept, ListingAction.reprice, ListingAction.wit
 MIN_SELLER_PRICE = 50_000
 
 
+class PhotoSlot(StrEnum):
+    overview = "overview"  # toàn cảnh
+    front = "front"  # mặt trước
+    defect = "defect"  # cận lỗi đã ghi
+    label = "label"  # nhãn và kích thước
+
+
 class Listing(Base):
     __tablename__ = "listings"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # A submitted item is "LH-2415-01"; the first inspection gives it its tem code "RF-GT-0280".
     code: Mapped[str] = mapped_column(String(16), unique=True)
+    # The tem code issued early, when the inspector prints the sticker before sending the result.
+    tem_code: Mapped[str | None] = mapped_column(String(16), unique=True)
     seller_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     appointment_code: Mapped[str] = mapped_column(ForeignKey("appointments.code"), index=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
@@ -143,7 +152,8 @@ class Listing(Base):
     cleaned: Mapped[bool] = mapped_column(Boolean, default=False)
     refuse_reason: Mapped[str | None] = mapped_column(String(300))
     photo_ids: Mapped[list[str]] = mapped_column(JSON, default=list)  # the seller's
-    refit_photo_ids: Mapped[list[str]] = mapped_column(JSON, default=list)  # toàn cảnh, mặt trước, cận lỗi, nhãn
+    refit_photo_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    refit_photo_slots: Mapped[list[PhotoSlot]] = mapped_column(JSON, default=list)  # what each ReFit photo shows
     whole_set_only: Mapped[bool] = mapped_column(Boolean, default=False)
     inspector_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     inspected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -174,7 +184,7 @@ class Combo(Base):
     seller_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     whole_set_only: Mapped[bool] = mapped_column(Boolean, default=False)
     image_id: Mapped[str | None] = mapped_column(String(64))
-    active: Mapped[bool] = mapped_column(Boolean, default=True)  # staff removed it when False
+    active: Mapped[bool] = mapped_column(Boolean, default=True)  # False while staff took it off sale
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=clock.now)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
@@ -283,6 +293,7 @@ class Order(Base):
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     delivered_on: Mapped[date | None] = mapped_column(Date)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancel_reason: Mapped[str | None] = mapped_column(String(300))  # staff's reason; None when the buyer cancelled
 
     lines: Mapped[list["OrderLine"]] = relationship(order_by="OrderLine.position", cascade="all, delete-orphan")
 
@@ -327,6 +338,15 @@ PAYOUT_FLOW: Table[PayoutStatus, PayoutAction] = {
 }
 
 
+class BankCode(StrEnum):
+    VCB = "VCB"
+    TCB = "TCB"
+    MB = "MB"
+    BIDV = "BIDV"
+    AGR = "AGR"
+    CTG = "CTG"  # VietinBank
+
+
 class Payout(Base):
     """What one sold listing pays its seller, created when the order is delivered."""
 
@@ -345,16 +365,13 @@ class Payout(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=clock.now)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Where the money went, copied when it is paid so a later account change leaves the record alone.
+    paid_bank: Mapped[BankCode | None] = mapped_column(String(8))
+    paid_last4: Mapped[str | None] = mapped_column(String(4))
+    paid_holder: Mapped[str | None] = mapped_column(String(120))
+    bank_ref: Mapped[str | None] = mapped_column(String(40))
 
     listing: Mapped[Listing] = relationship()
-
-
-class BankCode(StrEnum):
-    VCB = "VCB"
-    TCB = "TCB"
-    MB = "MB"
-    BIDV = "BIDV"
-    AGR = "AGR"
 
 
 class PayoutAccount(Base):
@@ -362,7 +379,7 @@ class PayoutAccount(Base):
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     bank_code: Mapped[BankCode] = mapped_column(String(8))
-    account_no: Mapped[str] = mapped_column(String(16))
+    account_no: Mapped[str] = mapped_column(String(20))
     holder: Mapped[str] = mapped_column(String(120))
 
 
@@ -418,9 +435,11 @@ class Return(Base):
     listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id"), index=True)
     buyer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))  # None when filed from the tem page
     phone: Mapped[str] = mapped_column(String(20))
-    issue: Mapped[ReturnIssue] = mapped_column(String(16))
+    issues: Mapped[list[ReturnIssue]] = mapped_column(JSON)
     description: Mapped[str] = mapped_column(String(1000))
+    # The buyer's proof: 1-3 photos, or one video and no photos.
     photo_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    video_id: Mapped[str | None] = mapped_column(String(64))
     not_on_tem_confirmed: Mapped[bool] = mapped_column(Boolean)
     status: Mapped[ReturnStatus] = mapped_column(String(16))
     preferred: Mapped[Resolution] = mapped_column(String(8), default=Resolution.refund)  # the buyer's wish
@@ -428,6 +447,9 @@ class Return(Base):
     reject_reason: Mapped[RejectReason | None] = mapped_column(String(16))
     refund_amount: Mapped[int | None] = mapped_column(Integer)
     courier_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))  # Giao vận picking the item up
+    pickup_date: Mapped[date | None] = mapped_column(Date)
+    pickup_slot: Mapped[Slot | None] = mapped_column(String(16))
+    note: Mapped[str] = mapped_column(String(500), default="")  # staff's answer to the buyer
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=clock.now)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

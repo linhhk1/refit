@@ -101,7 +101,7 @@ export function AdminShell({ page, title, children }: { page: string; title: str
       <main id="noi-dung" style={{ maxWidth: "1360px", margin: "0 auto", padding: "28px 24px 80px" }}>{children}</main>
       <footer className="admin-foot">
         <div className="admin-foot-in">
-          <span>Pre-loved ReFit · Khu điều phối nội bộ · {OFFICE.replace(", Hà Nội", "")} · Hotline {HOTLINE}</span>
+          <span>{page === "admin-qc" ? "Pre-loved ReFit · Khu vận hành nội bộ" : `Pre-loved ReFit · Khu điều phối nội bộ · ${OFFICE.replace(", Hà Nội", "")} · Hotline ${HOTLINE}`}</span>
           <Link to="/">Xem trang bán hàng</Link>
         </div>
       </footer>

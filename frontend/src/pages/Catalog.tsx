@@ -12,7 +12,8 @@ import "./Catalog.css";
 type ComboGroup = Extract<Group, "hoc_tap" | "sua_soan">;
 type Sort = "new" | "asc" | "desc";
 
-const GROUP_CHIPS: readonly [ComboGroup | "all", string][] = [["all", "Tất cả"], ["hoc_tap", "Góc học tập"], ["sua_soan", "Góc sửa soạn"]];
+/** Key, active-filter label, group chip label. */
+const GROUP_CHIPS: readonly [ComboGroup | "all", string, string][] = [["all", "Tất cả nhóm", "Tất cả"], ["hoc_tap", "Combo góc học tập", "Góc học tập"], ["sua_soan", "Combo góc sửa soạn", "Góc sửa soạn"]];
 const SOURCES = [["all", "Tất cả nguồn"], ["refit", "ReFit ghép"], ["seller_set", "Nguyên bộ từ 1 người bán"]] as const;
 const BUDGETS = [["all", "Mọi mức giá", 0, Infinity], ["lt1200", "Dưới 1.200.000 ₫", 0, 1_200_000], ["mid", "Từ 1.200.000 ₫ đến 1.500.000 ₫", 1_200_000, 1_500_000], ["gt1500", "Trên 1.500.000 ₫", 1_500_000, Infinity]] as const;
 const GRADES = [["all", "Mọi hạng"], ["A", "Hạng A · Gần như mới"], ["B", "Hạng B · Có vết dùng nhẹ"], ["C", "Hạng C · Có lỗi nhỏ đã ghi nhận"]] as const;
@@ -86,7 +87,7 @@ export default function Catalog() {
   const loading = combosQuery.isPending;
 
   return (
-    <StoreLayout page="catalog" title="Combo đồ dùng cho góc nhỏ | Pre-loved ReFit">
+    <StoreLayout page="catalog" title="Combo đồ cũ đã kiểm định | Pre-loved ReFit">
       <main id="noi-dung">
         <section className="cat-top" aria-labelledby="cat-h" style={{ maxWidth: "1280px", margin: "0 auto", padding: "48px 24px 0" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "20px 40px", alignItems: "flex-end", justifyContent: "space-between" }}>
@@ -98,7 +99,7 @@ export default function Catalog() {
           </div>
           <div className="tools" style={{ display: "flex", flexWrap: "wrap", gap: "16px 24px", alignItems: "center", justifyContent: "space-between", marginTop: "40px" }}>
             <div role="group" aria-label="Nhóm combo" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              {GROUP_CHIPS.map(([g, label]) => <Chip key={g} label={label} count={pool.filter((c) => inGroup(c, g)).length} pressed={group === g} onClick={() => setGroup(g)} />)}
+              {GROUP_CHIPS.map(([g, , label]) => <Chip key={g} label={label} count={pool.filter((c) => inGroup(c, g)).length} pressed={group === g} onClick={() => setGroup(g)} />)}
             </div>
             <div className="tools-right" style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
               <button ref={filterBtn} type="button" id="cat-filter-btn" className="btn btn-ghost" aria-expanded={panel} aria-controls="cat-panel" onClick={() => setPanel(!panel)} style={{ minHeight: "44px", padding: "0 16px" }}>

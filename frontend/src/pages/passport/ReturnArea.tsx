@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ApiError, api, uploadImage } from "../../api/client";
+import { ApiError, api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { addEvidence, EVIDENCE_ACCEPT, evidenceFull, evidenceText, isVideo, uploadEvidence } from "../../lib/evidence";
 import { date, dayMonth, phone as formatPhone } from "../../lib/format";
 import { EMAIL, HOTLINE, HOTLINE_TEL, HOURS } from "../../lib/site";
 import { windowDays } from "./tem";
@@ -40,16 +41,11 @@ const WISH: Record<Wish, { icon: ReactNode; title: string; text: string; sent: s
   swap: { icon: wishIcon(<><path d="M7 4 3 8l4 4"></path><path d="M3 8h14"></path><path d="m17 20 4-4-4-4"></path><path d="M21 16H7"></path></>), title: "Đổi món", text: "Đổi sang món khác trên ReFit (bù trừ chênh lệch giá)", sent: "Đổi sang món khác", finalStep: "Đổi sang món khác, bù trừ chênh lệch" },
 };
 
-/** The backend stores images only: JPG or PNG, up to 3, 8 MB each. */
-const MAX_FILES = 3;
-const MAX_BYTES = 8 * 1024 * 1024;
-const OK_TYPES = ["image/jpeg", "image/png"];
-
 /** What the buyer just sent, kept for the confirmation card. */
 interface Sent {
   code: string;
-  issue: string;
-  files: number;
+  issues: string;
+  files: string;
   wish: Wish;
   phone: string;
 }
@@ -157,8 +153,8 @@ function Requested({ tem, sent }: { tem: Tem; sent: Sent | null }) {
       {sent && (
         <dl style={{ margin: "0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "12px", background: "#E9EEF5", borderRadius: "14px", padding: "16px", fontSize: "14px" }}>
           <div><dt style={{ color: "#4F5973" }}>Món</dt><dd style={{ margin: "0", fontWeight: "700" }}>{tem.title} · <span className="num">{tem.code}</span></dd></div>
-          <div><dt style={{ color: "#4F5973" }}>Loại lỗi</dt><dd style={{ margin: "0", fontWeight: "700" }}>{sent.issue}</dd></div>
-          <div><dt style={{ color: "#4F5973" }}>Tệp đính kèm</dt><dd className="num" style={{ margin: "0", fontWeight: "700" }}>{sent.files} ảnh</dd></div>
+          <div><dt style={{ color: "#4F5973" }}>Loại lỗi</dt><dd style={{ margin: "0", fontWeight: "700" }}>{sent.issues}</dd></div>
+          <div><dt style={{ color: "#4F5973" }}>Tệp đính kèm</dt><dd className="num" style={{ margin: "0", fontWeight: "700" }}>{sent.files}</dd></div>
           <div><dt style={{ color: "#4F5973" }}>Phương án mong muốn</dt><dd style={{ margin: "0", fontWeight: "700" }}>{WISH[sent.wish].sent}</dd></div>
           <div><dt style={{ color: "#4F5973" }}>Số điện thoại</dt><dd className="num" style={{ margin: "0", fontWeight: "700" }}>{sent.phone}</dd></div>
         </dl>
@@ -174,16 +170,18 @@ function Requested({ tem, sent }: { tem: Tem; sent: Sent | null }) {
   );
 }
 
-interface Picked {
-  file: File;
-  url: string;
+/** A picked photo, or a video's name under a camera. */
+function Preview({ file, n }: { file: File; n: number }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (isVideo(file)) return;
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  if (!isVideo(file)) return url ? <img alt={`Ảnh lỗi bạn chọn ${n}`} src={url} /> : null;
+  return <span style={{ position: "absolute", inset: "0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "4px", padding: "6px", fontSize: "11px", fontWeight: "700", color: "#0E1635", textAlign: "center", overflow: "hidden" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg><span style={{ maxWidth: "100%", overflowWrap: "anywhere" }}>{file.name}</span></span>;
 }
-
-const MEDIA_ERR = {
-  limit: `Chỉ được tải lên tối đa ${MAX_FILES} ảnh.`,
-  size: "Ảnh vượt quá dung lượng cho phép (tối đa 8 MB).",
-  type: "Định dạng tệp chưa hỗ trợ. Vui lòng chọn ảnh JPG hoặc PNG.",
-} as const;
 
 function phoneError(digits: string) {
   if (!digits) return "Vui lòng nhập số điện thoại đã dùng khi đặt hàng.";
@@ -194,31 +192,26 @@ function phoneError(digits: string) {
 /** The no-account return form: the order's phone proves the buyer. */
 function ReturnForm({ code, onSent }: { code: string; onSent: (sent: Sent) => void }) {
   const queryClient = useQueryClient();
-  const [issue, setIssue] = useState<ReturnIssue | null>(null);
-  const [files, setFiles] = useState<Picked[]>([]);
-  const [mediaErr, setMediaErr] = useState<keyof typeof MEDIA_ERR | null>(null);
+  const [issues, setIssues] = useState<ReturnIssue[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [mediaErr, setMediaErr] = useState("");
   const [desc, setDesc] = useState("");
   const [phone, setPhone] = useState("");
   const [wish, setWish] = useState<Wish>("refund");
   const [confirm, setConfirm] = useState(false);
   const [tried, setTried] = useState(false);
 
-  // Previews live until the form goes away (sent, or the page changes item).
-  const urls = useRef<string[]>([]);
-  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
-
   const digits = phone.replace(/\D/g, "");
   const phoneErr = phoneError(digits);
-  const problems = { issue: !issue, media: files.length === 0, desc: !desc.trim(), phone: !!phoneErr, confirm: !confirm };
+  const problems = { issues: !issues.length, media: files.length === 0, desc: !desc.trim(), phone: !!phoneErr, confirm: !confirm };
 
   const send = useMutation({
-    mutationFn: async (picked: ReturnIssue) => {
-      const photo_ids = await Promise.all(files.map((f) => uploadImage(f.file)));
-      const body: TemReturnIn = { issue: picked, description: desc.trim(), photo_ids, not_on_tem_confirmed: true, preferred: wish, phone: digits };
+    mutationFn: async () => {
+      const body: TemReturnIn = { issues, description: desc.trim(), ...(await uploadEvidence(files)), not_on_tem_confirmed: true, preferred: wish, phone: digits };
       return api.post<ReturnOut>(`/tem/${code}/returns`, body);
     },
-    onSuccess: (ret, picked) => {
-      onSent({ code: ret.code, issue: ISSUES.find((i) => i.key === picked)?.label ?? "", files: files.length, wish: ret.preferred, phone: formatPhone(digits) });
+    onSuccess: (ret) => {
+      onSent({ code: ret.code, issues: ISSUES.filter((i) => ret.issues.includes(i.key)).map((i) => i.label).join("; "), files: evidenceText(files), wish: ret.preferred, phone: formatPhone(digits) });
       void queryClient.invalidateQueries({ queryKey: ["tem", code] });
     },
   });
@@ -226,37 +219,26 @@ function ReturnForm({ code, onSent }: { code: string; onSent: (sent: Sent) => vo
   const sendErr = send.error && !phoneMismatch ? (send.error instanceof ApiError ? send.error.detail : "Không gửi được yêu cầu. Vui lòng thử lại.") : "";
 
   const e = {
-    issue: tried && problems.issue,
-    media: mediaErr ? MEDIA_ERR[mediaErr] : tried && problems.media ? "Vui lòng tải lên ít nhất 1 ảnh thể hiện rõ lỗi." : "",
+    issues: tried && problems.issues,
+    media: mediaErr || (tried && problems.media ? "Vui lòng tải lên ít nhất 1 ảnh hoặc 1 video thể hiện rõ lỗi." : ""),
     desc: tried && problems.desc,
     phone: tried && phoneErr ? phoneErr : phoneMismatch,
     confirm: tried && problems.confirm,
   };
 
-  function onFiles(list: FileList | null) {
-    const next = [...files];
-    let err: keyof typeof MEDIA_ERR | null = null;
-    for (const file of Array.from(list ?? [])) {
-      if (!OK_TYPES.includes(file.type)) err = "type";
-      else if (file.size > MAX_BYTES) err = "size";
-      else if (next.length >= MAX_FILES) err = "limit";
-      else {
-        const url = URL.createObjectURL(file);
-        urls.current.push(url);
-        next.push({ file, url });
-      }
-    }
-    setFiles(next);
-    setMediaErr(err);
+  function onFiles(picked: File[]) {
+    const next = addEvidence(files, picked);
+    setFiles(next.files);
+    setMediaErr(next.error);
   }
 
   function submit(ev: FormEvent) {
     ev.preventDefault();
-    if (!issue || Object.values(problems).some(Boolean)) {
+    if (Object.values(problems).some(Boolean)) {
       setTried(true);
       return;
     }
-    send.mutate(issue);
+    send.mutate();
   }
 
   return (
@@ -267,33 +249,33 @@ function ReturnForm({ code, onSent }: { code: string; onSent: (sent: Sent) => vo
       </div>
       <fieldset style={{ border: "0", margin: "0", padding: "0", minWidth: "0" }}>
         <legend id="iss-l" className="label">Loại lỗi bạn gặp phải</legend>
-        <p className="hint" style={{ margin: "0 0 10px" }}>Chọn mục mô tả đúng nhất tình trạng thực tế.</p>
-        <div className="iss-grid" role="radiogroup" aria-labelledby="iss-l">
+        <p className="hint" style={{ margin: "0 0 10px" }}>Chọn một hoặc nhiều mục mô tả đúng tình trạng thực tế.</p>
+        <div className="iss-grid" role="group" aria-labelledby="iss-l">
           {ISSUES.map((i) => (
-            <label key={i.key} className={`iss${issue === i.key ? " on" : ""}`}>
-              <input type="radio" name="rf-iss" value={i.key} checked={issue === i.key} onChange={() => setIssue(i.key)} />
+            <label key={i.key} className={`iss${issues.includes(i.key) ? " on" : ""}`}>
+              <input type="checkbox" name="rf-iss" value={i.key} checked={issues.includes(i.key)} onChange={(ev) => setIssues(ev.target.checked ? [...issues, i.key] : issues.filter((k) => k !== i.key))} />
               <span className="iss-ic">{i.icon}</span>{i.label}
               <span className="iss-mark" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
             </label>
           ))}
         </div>
-        {e.issue && <div className="err" role="alert">Vui lòng chọn loại lỗi bạn gặp phải.</div>}
+        {e.issues && <div className="err" role="alert">Vui lòng chọn ít nhất một loại lỗi bạn gặp phải.</div>}
       </fieldset>
       <div>
-        <span className="label" id="md-l">Ảnh chụp rõ lỗi</span>
-        {files.length < MAX_FILES && (
+        <span className="label" id="md-l">Ảnh hoặc video chụp rõ lỗi</span>
+        {!evidenceFull(files) && (
           <label className="drop">
             <span style={{ width: "44px", height: "44px", borderRadius: "12px", background: "#E9EEF5", color: "#1E3AC8", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></span>
-            <strong style={{ fontSize: "15px", color: "#1E3AC8" }}>Chọn ảnh</strong>
-            <span>Tải lên tối đa {MAX_FILES} ảnh (JPG, PNG), mỗi ảnh tối đa 8 MB.</span>
-            <input type="file" accept={OK_TYPES.join(",")} multiple aria-labelledby="md-l" onChange={(ev) => { onFiles(ev.target.files); ev.target.value = ""; }} />
+            <strong style={{ fontSize: "15px", color: "#1E3AC8" }}>Chọn ảnh hoặc video</strong>
+            <span>Tải lên tối đa 3 ảnh (JPG, PNG, mỗi ảnh tối đa 8 MB) hoặc 1 video ngắn (MP4, MOV, tối đa 30 MB).</span>
+            <input type="file" accept={EVIDENCE_ACCEPT} multiple aria-labelledby="md-l" onChange={(ev) => { onFiles(Array.from(ev.target.files ?? [])); ev.target.value = ""; }} />
           </label>
         )}
         <div className="media">
           {files.map((f, i) => (
-            <div key={f.url}>
-              <img alt={`Ảnh lỗi bạn chọn ${i + 1}`} src={f.url} />
-              <button type="button" className="media-x" aria-label={`Xóa tệp đã chọn ${i + 1}`} onClick={() => { setFiles(files.filter((x) => x !== f)); setMediaErr(null); }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+            <div key={`${f.name}-${i}`}>
+              <Preview file={f} n={i + 1} />
+              <button type="button" className="media-x" aria-label={`Xóa tệp đã chọn ${i + 1}`} onClick={() => { setFiles(files.filter((x) => x !== f)); setMediaErr(""); }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
             </div>
           ))}
         </div>

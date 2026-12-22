@@ -20,6 +20,7 @@ from app.market import (
     Order,
     OrderLine,
     OrderStatus,
+    PhotoSlot,
     Return,
     ReturnStatus,
 )
@@ -41,9 +42,17 @@ def get_listing(db: Session, code: str) -> Listing:
     return listing
 
 
-def get_combo(db: Session, code: str) -> Combo:
+def get_any_combo(db: Session, code: str) -> Combo:
+    """Staff only: also finds a combo that is off sale."""
     combo = db.get(Combo, norm_code(code))
-    if combo is None or not combo.active:
+    if combo is None:
+        raise HTTPException(404, "Không tìm thấy combo.")
+    return combo
+
+
+def get_combo(db: Session, code: str) -> Combo:
+    combo = get_any_combo(db, code)
+    if not combo.active:
         raise HTTPException(404, "Không tìm thấy combo.")
     return combo
 
@@ -121,6 +130,7 @@ class ListingCard(Size):
     live_on: date | None
     defects: list[str]
     image_id: str | None
+    defect_image_id: str | None  # ReFit's close-up of the recorded defects
     combo_code: str | None  # a ReFit or seller combo this item is part of
     whole_set_only: bool
 
@@ -133,6 +143,7 @@ class ComboRef(BaseModel):
 class ListingDetail(ListingCard):
     description: str
     photo_ids: list[str]
+    photo_slots: list[PhotoSlot]  # what each photo shows, in the same order
     checklist: list[CheckRow]
     inspected_on: date | None
     combos: list[ComboRef]
@@ -142,6 +153,12 @@ class ListingDetail(ListingCard):
 def checklist_rows(listing: Listing) -> list[CheckRow]:
     results = listing.checklist or [None] * len(pricing.QC_CRITERIA)
     return [CheckRow(criterion=c, result=r) for c, r in zip(pricing.QC_CRITERIA, results, strict=True)]
+
+
+def defect_photo(listing: Listing) -> str | None:
+    if not listing.defects or PhotoSlot.defect not in listing.refit_photo_slots:
+        return None
+    return listing.refit_photo_ids[listing.refit_photo_slots.index(PhotoSlot.defect)]
 
 
 def listing_card(db: Session, listing: Listing, locked: set[int] | None = None) -> ListingCard:
@@ -164,6 +181,7 @@ def listing_card(db: Session, listing: Listing, locked: set[int] | None = None) 
         live_on=listing.live_on,
         defects=listing.defects,
         image_id=photos[0] if photos else None,
+        defect_image_id=defect_photo(listing),
         combo_code=combos[0].code if combos else None,
         whole_set_only=is_locked,
     )
@@ -174,6 +192,7 @@ def listing_detail(db: Session, listing: Listing) -> ListingDetail:
         **listing_card(db, listing).model_dump(),
         description=listing.description,
         photo_ids=listing.refit_photo_ids,
+        photo_slots=listing.refit_photo_slots,
         checklist=checklist_rows(listing),
         inspected_on=listing.inspected_at.date() if listing.inspected_at else None,
         combos=[ComboRef(code=c.code, name=c.name) for c in combo_codes_of(db, listing.id)],
@@ -318,6 +337,7 @@ class TemOut(Size):
     checklist: list[CheckRow]
     defects: list[str]
     photo_ids: list[str]
+    photo_slots: list[PhotoSlot]  # what each photo shows, in the same order
     listed_price: int
     return_window: ReturnWindow | None
     open_return_code: str | None
@@ -372,6 +392,7 @@ def tem_out(db: Session, listing: Listing) -> TemOut:
         checklist=checklist_rows(listing),
         defects=listing.defects,
         photo_ids=listing.refit_photo_ids,
+        photo_slots=listing.refit_photo_slots,
         listed_price=pricing.listed_price(listing.seller_price),
         return_window=return_window(sale[1], clock.today()) if sale and listing.status == ListingStatus.sold else None,
         open_return_code=pending.code if pending else None,

@@ -52,6 +52,12 @@ USERS = [
 
 PAYOUT_ACCOUNTS = [("P-0207", "VCB", "0071000184821", "TRAN VAN BINH")]
 
+# The buyer's address book: owner, receiver, phone, district, detail, default.
+ADDRESSES = [
+    ("U-1041", "Nguyễn Minh Anh", "0912345678", "namtuliem", "Ký túc xá Mỹ Đình", True),
+    ("U-1041", "Nguyễn Minh Anh", "0912345678", "caugiay", "Số 8 ngõ 175 Xuân Thủy", False),
+]
+
 SELLER_ADDRESSES = {
     "P-0207": "Phố Dịch Vọng, Cầu Giấy",
     "P-0219": "Ngõ 15 Minh Khai, Hai Bà Trưng",
@@ -195,9 +201,9 @@ PAYOUTS = [
 # Returns ------------------------------------------------------------------------------------------
 
 RETURNS = [
-    {"code": "DT-1046", "order": "RF2391", "listing": "RF-DB-0158", "issue": "den_dien", "description": "Đèn không sáng dù đã thay ổ cắm và bấm công tắc nhiều lần.",
+    {"code": "DT-1046", "order": "RF2391", "listing": "RF-DB-0158", "issues": ["den_dien"], "description": "Đèn không sáng dù đã thay ổ cắm và bấm công tắc nhiều lần.",
      "photos": ["return-dt-1046"], "status": "refunded", "preferred": "refund", "resolution": "refund", "created_at": t(12, 2, 9), "decided_at": t(12, 3, 10), "completed_at": t(12, 3, 16)},
-    {"code": "DT-1052", "order": "RF2426", "listing": "RF-TN-0219", "issue": "ngan_keo", "description": "Ngăn kéo kẹt ray, không kéo ra được.",
+    {"code": "DT-1052", "order": "RF2426", "listing": "RF-TN-0219", "issues": ["ngan_keo"], "description": "Ngăn kéo kẹt ray, không kéo ra được.",
      "photos": ["return-dt-1052"], "status": "new", "preferred": "swap", "created_at": t(12, 13, 8, 15)},
 ]
 

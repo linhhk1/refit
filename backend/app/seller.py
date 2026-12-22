@@ -1,5 +1,6 @@
 """The seller's side: the Sell form, inspection results, accepting the price, the 14-day clock and payouts."""
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated
@@ -32,9 +33,10 @@ from app.market import (
     Payout,
     PayoutAccount,
     PayoutStatus,
+    PhotoSlot,
 )
 from app.pricing import Grade, Slot
-from app.users import SYSTEM, Actor, CurrentUser, Perm, User, actor_of, require
+from app.users import SYSTEM, Actor, CurrentUser, Perm, User, actor_of, check_password, require
 from app.workflow import apply, available
 
 MAX_ROWS = 10
@@ -87,6 +89,8 @@ class SellerListing(Size):
     refuse_reason: str | None
     photo_ids: list[str]
     refit_photo_ids: list[str]
+    refit_photo_slots: list[PhotoSlot]  # what each of refit_photo_ids shows, in the same order
+    tem_code: str | None  # the code on the sticker, once issued
     seller_price: int
     commission_pct: int
     base_commission: int  # before the day-15 cut
@@ -106,6 +110,7 @@ class SellerListing(Size):
     return_until: date | None
     whole_set_only: bool
     combo_codes: list[str]
+    refit_combo_codes: list[str]  # the ones ReFit built, not the seller's own set
     payout: SellerPayout | None
 
 
@@ -135,6 +140,7 @@ def seller_listing(db: Session, listing: Listing, actor: Actor) -> SellerListing
     else:
         commission, bonus = base, 0
     delivered = sale[1].delivered_on if sale and sale[1].status == OrderStatus.delivered else None
+    combos = combo_codes_of(db, listing.id)
     is_owner = listing.seller_id == actor.user_id
     actions = available(LISTING_FLOW, listing.status, actor, is_owner)
     return SellerListing(
@@ -155,6 +161,8 @@ def seller_listing(db: Session, listing: Listing, actor: Actor) -> SellerListing
         refuse_reason=listing.refuse_reason,
         photo_ids=listing.photo_ids,
         refit_photo_ids=listing.refit_photo_ids,
+        refit_photo_slots=listing.refit_photo_slots,
+        tem_code=listing.code if listing.code.startswith("RF-") else listing.tem_code,
         seller_price=listing.seller_price,
         commission_pct=pricing.commission_pct(listing.seller_price),
         base_commission=base,
@@ -173,7 +181,8 @@ def seller_listing(db: Session, listing: Listing, actor: Actor) -> SellerListing
         delivered_on=delivered,
         return_until=pricing.return_until(delivered) if delivered else None,
         whole_set_only=listing.whole_set_only,
-        combo_codes=[c.code for c in combo_codes_of(db, listing.id)],
+        combo_codes=[c.code for c in combos],
+        refit_combo_codes=[c.code for c in combos if c.source == ComboSource.refit],
         payout=SellerPayout(
             code=payout.code,
             status=payout.status,
@@ -366,6 +375,19 @@ class RescheduleIn(BaseModel):
     slot: Slot
 
 
+class PayoutAccountIn(BaseModel):
+    bank_code: BankCode
+    account_no: str
+    holder: str
+    password: str
+
+
+class PayoutAccountOut(BaseModel):
+    bank_code: BankCode
+    last4: str
+    holder: str
+
+
 class PayoutRow(BaseModel):
     code: str
     status: PayoutStatus
@@ -382,18 +404,8 @@ class PayoutRow(BaseModel):
     created_at: datetime
     paid_at: datetime | None
     cancelled_at: datetime | None
-
-
-class PayoutAccountIn(BaseModel):
-    bank_code: BankCode
-    account_no: str
-    holder: str
-
-
-class PayoutAccountOut(BaseModel):
-    bank_code: BankCode
-    last4: str
-    holder: str
+    paid_to: PayoutAccountOut | None
+    bank_ref: str | None
 
 
 class PayoutSummary(BaseModel):
@@ -451,7 +463,21 @@ def payout_row(payout: Payout, today: date) -> PayoutRow:
         created_at=payout.created_at,
         paid_at=payout.paid_at,
         cancelled_at=payout.cancelled_at,
+        paid_to=PayoutAccountOut(bank_code=payout.paid_bank, last4=payout.paid_last4, holder=payout.paid_holder)
+        if payout.paid_bank and payout.paid_last4 and payout.paid_holder
+        else None,
+        bank_ref=payout.bank_ref,
     )
+
+
+def record_transfer(payout: Payout, account: PayoutAccount | None, paid_at: datetime) -> None:
+    """Stamp a paid payout with the account it went to and the bank's transaction code."""
+    payout.paid_at = paid_at
+    if account is not None:
+        payout.paid_bank = account.bank_code
+        payout.paid_last4 = account.account_no[-4:]
+        payout.paid_holder = account.holder
+        payout.bank_ref = f"{account.bank_code}-{paid_at:%Y%m%d}-{payout.code.removeprefix('PT-')}"
 
 
 def account_out(account: PayoutAccount | None) -> PayoutAccountOut | None:
@@ -690,11 +716,13 @@ def my_payout_account(user: CurrentUser, db: Db) -> PayoutAccountOut | None:
 
 @router.put("/me/payout-account")
 def set_payout_account(body: PayoutAccountIn, user: CurrentUser, db: Db) -> PayoutAccountOut:
-    digits = "".join(c for c in body.account_no if c.isdigit())
-    if not 8 <= len(digits) <= 16:
-        raise HTTPException(400, "Số tài khoản gồm 8–16 chữ số.")
+    digits = "".join(body.account_no.split())
+    if not re.fullmatch(r"[0-9]{6,20}", digits):
+        raise HTTPException(400, "Số tài khoản chỉ gồm chữ số và dài từ 6 đến 20 ký tự.")
     if not body.holder.strip():
         raise HTTPException(400, "Nhập tên đúng như trên thẻ.")
+    if not check_password(body.password, user.password_hash):
+        raise HTTPException(400, "Mật khẩu xác nhận chưa đúng, vui lòng thử lại.")
     account = db.get(PayoutAccount, user.id) or PayoutAccount(user_id=user.id)
     account.bank_code = body.bank_code
     account.account_no = digits

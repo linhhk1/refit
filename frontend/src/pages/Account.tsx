@@ -1,19 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { api, ApiError, imageUrl, uploadImage } from "../api/client";
+import { api, ApiError, imageUrl } from "../api/client";
+import { useAddresses } from "../api/account";
 import { logout, ME_KEY, useMe } from "../api/auth";
 import { useCart } from "../api/cart";
 import type { components } from "../api/schema";
 import { StatusPill } from "../components/StatusPill";
 import { StoreLayout } from "../components/StoreLayout";
 import { useToast } from "../components/Toast";
+import { addEvidence, EVIDENCE_ACCEPT, uploadEvidence } from "../lib/evidence";
 import { date, dayMonth, isoDate, phone as fmtPhone, vnd } from "../lib/format";
 import { HOTLINE, HOTLINE_TEL, HOURS } from "../lib/site";
 import {
-  ORDER_COMPLETED, ORDER_STATUS, ORDER_STEPS, RETURN_ISSUE, RETURN_REJECT_REASON, RETURN_RESOLUTION, RETURN_STATUS, returnView as returnPill,
+  issueText, ORDER_COMPLETED, ORDER_STATUS, ORDER_STEPS, RETURN_ISSUE, RETURN_REJECT_REASON, RETURN_RESOLUTION, RETURN_STATUS, returnView as returnPill,
   type StatusView,
 } from "../lib/status";
+import { ProfileTab } from "./account/ProfileTab";
 import { freeText, shipLabel, TripList, tripName } from "./cart/ship";
 import "./Account.css";
 
@@ -35,9 +38,7 @@ const isTab = (t: string | null): t is Tab => TABS.some((x) => x === t);
 
 const KEY = { orders: ["account", "orders"], returns: ["account", "returns"] } as const;
 
-const ISSUE = RETURN_ISSUE;
 const ISSUES: readonly Issue[] = ["khung_nut", "moi_mot", "oc_long", "chan_gap", "den_dien", "ngan_keo", "khac"];
-const MAX_PHOTOS = 3;
 
 const DOW = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const SR = { done: "đã xong", current: "đang ở bước này", todo: "chưa tới" } as const;
@@ -207,7 +208,7 @@ function Receipt({ order, freeFrom }: { order: Order; freeFrom: number | undefin
   );
 }
 
-interface FormErrors { item?: true; issue?: true; files?: true; desc?: true; confirm?: true }
+interface FormErrors { item?: true; issue?: true; files?: string; desc?: true; confirm?: true }
 
 /** The 7-day hidden-defect return for one item of a delivered order. */
 function ReturnForm({ order, onSent, onClose }: { order: Order; onSent: (r: Return) => void; onClose: () => void }) {
@@ -215,7 +216,7 @@ function ReturnForm({ order, onSent, onClose }: { order: Order; onSent: (r: Retu
   const formRef = useRef<HTMLFormElement>(null);
   const eligible = order.lines.filter(canReturn);
   const [item, setItem] = useState(eligible[0]?.listing.code ?? "");
-  const [issue, setIssue] = useState<Issue | null>(null);
+  const [issues, setIssues] = useState<Issue[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [desc, setDesc] = useState("");
   const [preferred, setPreferred] = useState<Resolution>("refund");
@@ -223,27 +224,31 @@ function ReturnForm({ order, onSent, onClose }: { order: Order; onSent: (r: Retu
   const [errors, setErrors] = useState<FormErrors>({});
 
   const send = useMutation({
-    mutationFn: async (body: Omit<MyReturnIn, "photo_ids">) => {
-      const photo_ids = await Promise.all(files.map(uploadImage));
-      return api.post<Return>(`/me/orders/${order.code}/returns`, { ...body, photo_ids });
-    },
+    mutationFn: async (body: Omit<MyReturnIn, "photo_ids" | "video_id">) =>
+      api.post<Return>(`/me/orders/${order.code}/returns`, { ...body, ...(await uploadEvidence(files)) }),
     onSuccess: onSent,
     onError: (e) => toast(fail(e)),
   });
+
+  const pickFiles = (picked: File[]) => {
+    const next = addEvidence(files, picked);
+    setFiles(next.files);
+    setErrors({ ...errors, files: next.error || undefined });
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const errs: FormErrors = {
       ...(!eligible.some((l) => l.listing.code === item) && { item: true }),
-      ...(!issue && { issue: true }),
-      ...(!files.length && { files: true }),
+      ...(!issues.length && { issue: true }),
+      ...(!files.length && { files: "Vui lòng tải lên ít nhất 1 ảnh hoặc video chụp rõ lỗi." }),
       ...(!desc.trim() && { desc: true }),
       ...(!confirm && { confirm: true }),
     };
     setErrors(errs);
     const first = ([["item", 'input[name="rt-item"]:not([disabled])'], ["issue", '[data-f="issue"] button'], ["files", "#rt-files"], ["desc", "#rt-desc"], ["confirm", "#rt-confirm"]] as const).find(([k]) => errs[k]);
-    if (first || !issue) return formRef.current?.querySelector<HTMLElement>(first?.[1] ?? "button")?.focus();
-    send.mutate({ listing_code: item, issue, description: desc.trim(), not_on_tem_confirmed: true, preferred });
+    if (first) return formRef.current?.querySelector<HTMLElement>(first[1])?.focus();
+    send.mutate({ listing_code: item, issues, description: desc.trim(), not_on_tem_confirmed: true, preferred });
   };
 
   const daysLeft = order.return_days_left ?? 0;
@@ -277,24 +282,24 @@ function ReturnForm({ order, onSent, onClose }: { order: Order; onSent: (r: Retu
       <fieldset>
         <legend><span className="q-n" aria-hidden="true">2</span>Nhóm lỗi bạn gặp phải</legend>
         <div className="chips" data-f="issue">
-          {ISSUES.map((k) => <button key={k} type="button" className="chip" aria-pressed={issue === k} onClick={() => setIssue(k)}>{ISSUE[k]}</button>)}
+          {ISSUES.map((k) => <button key={k} type="button" className="chip" aria-pressed={issues.includes(k)} onClick={() => setIssues(issues.includes(k) ? issues.filter((x) => x !== k) : [...issues, k])}>{RETURN_ISSUE[k]}</button>)}
         </div>
-        {errors.issue && <p className="err" role="alert">Vui lòng chọn một nhóm lỗi.</p>}
+        {errors.issue && <p className="err" role="alert">Vui lòng chọn ít nhất một nhóm lỗi.</p>}
       </fieldset>
 
       <div>
-        <p className="q"><span className="q-n" aria-hidden="true">3</span>Ảnh minh họa</p>
+        <p className="q"><span className="q-n" aria-hidden="true">3</span>Ảnh hoặc video minh họa</p>
         <div className="upl">
-          <input id="rt-files" className="sr" type="file" accept="image/*" multiple onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, MAX_PHOTOS)); e.target.value = ""; }} />
-          <label htmlFor="rt-files" className="btn btn-ghost" style={{ minHeight: "44px" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Tải ảnh lên</label>
-          <span className="muted" style={{ fontSize: "14px", flex: "1 1 260px" }}>Tối đa {MAX_PHOTOS} ảnh. Chụp rõ vị trí lỗi để ReFit đối chiếu nhanh với ảnh kiểm định gốc.</span>
+          <input id="rt-files" className="sr" type="file" accept={EVIDENCE_ACCEPT} multiple onChange={(e) => { pickFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+          <label htmlFor="rt-files" className="btn btn-ghost" style={{ minHeight: "44px" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Tải ảnh hoặc video</label>
+          <span className="muted" style={{ fontSize: "14px", flex: "1 1 260px" }}>Tối đa 3 ảnh hoặc 1 video ngắn. Chụp rõ vị trí lỗi để ReFit đối chiếu nhanh với ảnh kiểm định gốc.</span>
         </div>
         {files.length > 0 && (
           <ul className="files" aria-label="Tệp đã chọn">
-            {files.map((f, i) => <li key={`${f.name}-${i}`}><span>{f.name}</span><button type="button" aria-label={`Bỏ tệp ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></li>)}
+            {files.map((f, i) => <li key={`${f.name}-${i}`}><span>{f.name}</span><button type="button" aria-label={`Bỏ tệp ${f.name}`} onClick={() => { setFiles(files.filter((_, j) => j !== i)); setErrors({ ...errors, files: undefined }); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></li>)}
           </ul>
         )}
-        {errors.files && <p className="err" role="alert">Vui lòng tải lên ít nhất 1 ảnh chụp rõ lỗi.</p>}
+        {errors.files && <p className="err" role="alert">{errors.files}</p>}
       </div>
 
       <div>
@@ -429,18 +434,20 @@ function ClosedOrder({ order, returns, onReturns }: { order: Order; returns: Ret
 function ReturnCard({ r }: { r: Return }) {
   const view = returnView(r);
   const final = r.status !== "new";
-  const outcome = r.status === "new" ? `ReFit đang đối chiếu ảnh bạn gửi với ảnh và Tem kiểm định QR. Phản hồi dự kiến trước ${date(r.answer_by)} (trong 48 giờ).`
-    : r.status === "accepted" ? `ReFit đã chấp nhận yêu cầu. ${courier(r.courier_name)} sẽ gọi hẹn lấy lại món miễn phí tại nhà bạn.`
+  const outcome = r.status === "new" ? `ReFit đang đối chiếu ${r.video_id ? "video" : "ảnh"} bạn gửi với ảnh và Tem kiểm định QR. Phản hồi dự kiến trước ${date(r.answer_by)} (trong 48 giờ).`
+    : r.status === "accepted" ? `ReFit đã chấp nhận yêu cầu. ${courier(r.courier_name)} ${r.pickup_date ? `đến lấy lại món miễn phí tại nhà bạn ngày ${date(r.pickup_date)}, ${r.pickup_hours}` : "sẽ gọi hẹn lấy lại món miễn phí tại nhà bạn"}.`
       : r.status === "rejected" ? `Lý do: ${r.reject_reason ? RETURN_REJECT_REASON[r.reject_reason] : "ReFit sẽ gọi giải thích chi tiết."}`
         : r.resolution === "swap" ? "Đã lấy lại món miễn phí và đổi sang món khác cho bạn." : `Đã lấy lại món miễn phí và hoàn ${vnd(r.refund_amount ?? 0)} về tài khoản của bạn.`;
   const photo = r.photo_ids[0];
   return (
     <li className="card rcard">
-      <Pic id={photo ?? r.listing.image_id} alt={photo ? `Ảnh bạn gửi: ${r.listing.title} ${r.listing.code}` : photoAlt(r.listing)} style={{ aspectRatio: "1 / 1", borderRadius: "12px" }} />
+      {r.video_id
+        ? <div className="pic" style={{ aspectRatio: "1 / 1", borderRadius: "12px" }}><video src={imageUrl(r.video_id)} controls preload="metadata" playsInline aria-label={`Video bạn gửi: ${r.listing.title} ${r.listing.code}`} /></div>
+        : <Pic id={photo ?? r.listing.image_id} alt={photo ? `Ảnh bạn gửi: ${r.listing.title} ${r.listing.code}` : photoAlt(r.listing)} style={{ aspectRatio: "1 / 1", borderRadius: "12px" }} />}
       <div style={{ minWidth: "0" }}>
         <div className="row-between ord-head" style={{ alignItems: "center" }}><h3 style={{ margin: "0", fontSize: "18px", fontWeight: "800" }}><span className="num">{r.code}</span> <span className="muted" style={{ fontSize: "14px", fontWeight: "500" }}>· Gửi ngày {date(r.created_at)} · Đơn {r.order_code}</span></h3><StatusPill view={view} /></div>
         <p style={{ margin: "6px 0 0", fontWeight: "700" }}>{r.listing.code} · {r.listing.title}</p>
-        <p className="muted" style={{ margin: "2px 0 0", fontSize: "15px" }}>Lỗi: {ISSUE[r.issue]}{r.description && !r.description.startsWith(ISSUE[r.issue]) && ` · ${r.description}`}</p>
+        <p className="muted" style={{ margin: "2px 0 0", fontSize: "15px" }}>Lỗi: {issueText(r.issues)}{r.description && !r.description.startsWith(issueText(r.issues)) && ` · ${r.description}`}</p>
         {(r.status === "new" || r.status === "accepted") && <p className="muted" style={{ margin: "2px 0 0", fontSize: "15px" }}>Nếu được chấp nhận, bạn muốn: {r.preferred === "swap" ? "đổi sang món khác" : "hoàn tiền 100% giá món"}</p>}
         <ol className="rsteps" aria-label={`Tiến độ ${r.code}`}>
           <li className="on"><span className="dot" aria-hidden="true"></span>Đã gửi</li>
@@ -450,6 +457,7 @@ function ReturnCard({ r }: { r: Return }) {
         {r.status === "refunded" && r.resolution !== "swap"
           ? <div className="out out-done"><span className="out-amt num">{vnd(r.refund_amount ?? 0)}</span><span style={{ flex: "1 1 220px", minWidth: "0" }}>{outcome}</span></div>
           : <p className="out out-wait" style={{ marginBottom: "0" }}>{outcome}</p>}
+        {r.note && <p style={{ margin: "8px 0 0", fontSize: "15px", overflowWrap: "anywhere" }}><strong>Ghi chú từ ReFit:</strong> {r.note}</p>}
       </div>
     </li>
   );
@@ -489,7 +497,7 @@ export default function Account() {
   const closed = orderList.filter((o) => o.completed || o.status === "cancelled");
   const windowOpen = delivered.filter((o) => o.return_open);
   const returnable = windowOpen.find((o) => o.lines.some(canReturn));
-  const latest = orderList[0];
+  const home = useAddresses().data?.find((a) => a.is_default);
 
   const startReturn = (code: string) => { setSent(null); setFormFor(code); setParams({}); };
   const onSent = (r: Return) => {
@@ -510,8 +518,7 @@ export default function Account() {
   };
 
   const given = me ? me.name.trim().split(/\s+/).slice(-2).join(" ") : "";
-  const sub = [me?.name, me?.phone ? fmtPhone(me.phone) : me?.email, latest ? `${latest.address}, ${latest.district_name}` : ""].filter(Boolean);
-  const addresses = [...new Map(orderList.map((o) => [`${o.address}|${o.district_name}`, o])).values()];
+  const sub = [me?.name, me?.phone ? fmtPhone(me.phone) : me?.email, home ? `${home.detail}, ${home.district_name}` : ""].filter(Boolean);
   const intro = [
     ...(active.length ? [<strong key="a">{active.length} đơn đang trên đường</strong>] : []),
     ...(windowOpen.length ? [<strong key="w">{windowOpen.length} đơn còn hạn đổi trả</strong>] : []),
@@ -562,6 +569,10 @@ export default function Account() {
                       <p className="muted" style={{ margin: "0", fontSize: "16px" }}>Xem các Combo góc học tập, Combo góc sửa soạn hoặc Món lẻ đã được kiểm định và làm sạch tại Hà Nội.</p>
                       <div className="m-stack" style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "4px" }}><Link className="btn btn-ink" to="/combos">Xem combo ngay</Link><Link className="btn btn-ghost" to="/items">Xem món lẻ</Link></div>
                     </div>
+                    <div className="empty-pics">
+                      <Link to="/combos"><Pic id="combo-ht01" alt="Combo góc học tập gỗ sồi C-HT01, ảnh ReFit chụp" />Combo góc học tập</Link>
+                      <Link to="/combos"><Pic id="combo-ss01" alt="Combo góc sửa soạn gỗ thông C-SS01, ảnh ReFit chụp" />Combo góc sửa soạn</Link>
+                    </div>
                   </div>
                 )}
               </>}
@@ -582,6 +593,7 @@ export default function Account() {
                 )}
                 {returns.isSuccess && returnList.length === 0 && (
                   <div className="empty">
+                    <Pic id="site-qr-scan" alt="Người mua quét Tem kiểm định QR dán trên món đồ tại nhà" style={{ flex: "1 1 320px", aspectRatio: "16 / 9", borderRadius: "12px" }} />
                     <div className="empty-txt">
                       <h3 style={{ margin: "0", fontSize: "24px", lineHeight: "1.2", fontWeight: "800" }}>Chưa có yêu cầu đổi trả nào</h3>
                       <p className="muted" style={{ margin: "0", fontSize: "16px" }}>Nếu phát hiện lỗi ẩn trong vòng 7 ngày từ lúc nhận hàng, bạn có thể gửi yêu cầu tại mục Đơn hàng hoặc quét Tem kiểm định QR dán trên món đồ.</p>
@@ -591,30 +603,7 @@ export default function Account() {
                 )}
               </>}
 
-              {tab === "profile" && me && <>
-                <section className="card" aria-labelledby="pf-info-h" style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-                  <h2 id="pf-info-h" style={{ margin: "0", fontSize: "20px", fontWeight: "800" }}>Thông tin cá nhân</h2>
-                  <dl className="pf-dl">
-                    <div><dt>Họ và tên</dt><dd>{me.name}</dd></div>
-                    <div><dt>Số điện thoại</dt><dd className="num">{me.phone ? fmtPhone(me.phone) : "Chưa thêm"}</dd></div>
-                    <div><dt>Email nhận thông báo</dt><dd style={me.email ? undefined : { fontWeight: "500", color: "#4F5973" }}>{me.email ?? "Chưa thêm"}</dd></div>
-                  </dl>
-                  <p className="hint" style={{ margin: "0" }}>Cần đổi thông tin? Gọi hoặc Zalo <a className="num" href={HOTLINE_TEL} style={{ fontWeight: "700", color: "#1E3AC8" }}>{HOTLINE}</a>.</p>
-                </section>
-                <section className="card" aria-labelledby="pf-addr-h" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <h2 id="pf-addr-h" style={{ margin: "0", fontSize: "20px", fontWeight: "800" }}>Địa chỉ nhận hàng</h2>
-                  {addresses.length > 0 ? (
-                    <ul style={{ listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "10px" }}>
-                      {addresses.map((o, i) => (
-                        <li key={`${o.address}|${o.district_name}`} style={{ padding: "14px 16px", borderRadius: "12px", background: "#FAFBFA", border: "1.5px solid #D9E0EA" }}>
-                          <strong style={{ display: "block" }}>{o.name} · <span className="num">{fmtPhone(o.phone)}</span>{i === 0 && <StatusPill tone="st-done" style={{ marginLeft: "8px" }}>Dùng gần nhất</StatusPill>}</strong>
-                          <span className="muted" style={{ fontSize: "15px" }}>{o.address}, {o.district_name}, Hà Nội</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : <p className="muted" style={{ margin: "0" }}>Địa chỉ bạn nhập khi đặt đơn sẽ hiện ở đây.</p>}
-                </section>
-              </>}
+              {tab === "profile" && me && <ProfileTab me={me} />}
             </div>
 
             <aside className="acc-side" aria-label="Hỗ trợ">

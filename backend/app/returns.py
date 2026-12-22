@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import clock, codes, pricing
 from app.db import Db
+from app.images import Image
 from app.items import DISTRICT_NAMES
 from app.listings import ListingCard, get_listing, listing_card, norm_code, open_return, sale_line
 from app.market import (
@@ -31,6 +32,7 @@ from app.market import (
     ReturnStatus,
 )
 from app.orders import courier_name, get_courier, own_order
+from app.pricing import Slot
 from app.users import SYSTEM, Actor, CurrentUser, Perm, StaffUser, User, actor_of
 from app.workflow import apply, available
 
@@ -39,9 +41,10 @@ MAX_PHOTOS = 3
 
 
 class ReturnIn(BaseModel):
-    issue: ReturnIssue
+    issues: list[ReturnIssue]
     description: str
-    photo_ids: list[str] = Field(default_factory=list)
+    photo_ids: list[str] = Field(default_factory=list)  # 1-3 photos, or none with a video
+    video_id: str | None = None
     not_on_tem_confirmed: bool
     preferred: Resolution = Resolution.refund  # staff still choose the final resolution
 
@@ -63,9 +66,10 @@ class ReturnOut(BaseModel):
     window_day: int | None  # days after delivery the request came in
     listing: ListingCard
     listed_price: int
-    issue: ReturnIssue
+    issues: list[ReturnIssue]
     description: str
     photo_ids: list[str]
+    video_id: str | None
     created_at: datetime
     answer_by: datetime
     decided_at: datetime | None
@@ -76,6 +80,10 @@ class ReturnOut(BaseModel):
     refund_amount: int | None
     courier_id: int | None  # Giao vận picking the item up
     courier_name: str | None
+    pickup_date: date | None
+    pickup_slot: Slot | None
+    pickup_hours: str | None
+    note: str  # staff's answer to the buyer
     buyer_name: str | None  # staff only
     phone: str | None  # staff only
     buyer_district_name: str | None
@@ -94,9 +102,10 @@ def return_out(db: Session, ret: Return, actor: Actor) -> ReturnOut:
         window_day=(ret.created_at.date() - order.delivered_on).days if order.delivered_on else None,
         listing=listing_card(db, ret.listing),
         listed_price=line.listed_price,
-        issue=ret.issue,
+        issues=ret.issues,
         description=ret.description,
         photo_ids=ret.photo_ids,
+        video_id=ret.video_id,
         created_at=ret.created_at,
         answer_by=ret.created_at + timedelta(hours=ANSWER_HOURS),
         decided_at=ret.decided_at,
@@ -107,15 +116,30 @@ def return_out(db: Session, ret: Return, actor: Actor) -> ReturnOut:
         refund_amount=ret.refund_amount,
         courier_id=ret.courier_id,
         courier_name=courier_name(db, ret.courier_id),
+        pickup_date=ret.pickup_date,
+        pickup_slot=ret.pickup_slot,
+        pickup_hours=pricing.SLOT_HOURS[ret.pickup_slot] if ret.pickup_slot else None,
+        note=ret.note,
         buyer_name=order.name if staff else None,
         phone=ret.phone if staff else None,
         buyer_district_name=DISTRICT_NAMES[order.district],
     )
 
 
+def check_evidence(db: Session, body: ReturnIn) -> None:
+    ids = [body.video_id] if body.video_id else body.photo_ids
+    if (body.video_id and body.photo_ids) or not 1 <= len(ids) <= MAX_PHOTOS:
+        raise HTTPException(400, "Gửi 1–3 ảnh hoặc 1 video cho thấy lỗi.")
+    kind = "video/" if body.video_id else "image/"
+    stored = db.scalars(select(Image.id).where(Image.id.in_(ids), Image.content_type.startswith(kind)))
+    if set(stored) != set(ids):
+        raise HTTPException(400, "Không tìm thấy ảnh hoặc video đã tải lên. Hãy tải lại.")
+
+
 def file_return(db: Session, order: Order, listing: Listing, body: ReturnIn, phone: str, buyer: User | None) -> Return:
-    if not 1 <= len(body.photo_ids) <= MAX_PHOTOS:
-        raise HTTPException(400, "Gửi 1–3 ảnh hoặc video cho thấy lỗi.")
+    if not body.issues:
+        raise HTTPException(400, "Chọn ít nhất một nhóm lỗi.")
+    check_evidence(db, body)
     if not body.description.strip():
         raise HTTPException(400, "Mô tả lỗi bạn gặp.")
     if not body.not_on_tem_confirmed:
@@ -135,9 +159,10 @@ def file_return(db: Session, order: Order, listing: Listing, body: ReturnIn, pho
         listing=listing,
         buyer_id=buyer.id if buyer else None,
         phone=phone,
-        issue=body.issue,
+        issues=list(dict.fromkeys(body.issues)),
         description=body.description.strip(),
         photo_ids=body.photo_ids,
+        video_id=body.video_id,
         not_on_tem_confirmed=True,
         preferred=body.preferred,
         status=ReturnStatus.new,
@@ -214,7 +239,11 @@ class ReturnPatch(BaseModel):
     action: ReturnAction
     resolution: Resolution | None = None
     reject_reason: RejectReason | None = None
-    courier_id: int | None = None  # with "accept": who picks the item up
+    # With "accept": who picks the item up, and when.
+    courier_id: int | None = None
+    pickup_date: date | None = None
+    pickup_slot: Slot | None = None
+    note: str | None = Field(default=None, max_length=500)  # to the buyer; required with "reject"
 
 
 class ReturnList(BaseModel):
@@ -240,8 +269,14 @@ def admin_patch_return(code: str, body: ReturnPatch, user: StaffUser, db: Db) ->
     actor = actor_of(user)
     if body.action == ReturnAction.accept and body.resolution is None:
         raise HTTPException(400, "Chọn hoàn tiền hoặc đổi món.")
-    if body.action == ReturnAction.reject and body.reject_reason is None:
-        raise HTTPException(400, "Chọn lý do từ chối.")
+    if body.action == ReturnAction.accept:
+        if body.courier_id is None or body.pickup_date is None or body.pickup_slot is None:
+            raise HTTPException(400, "Phân công Giao vận và khung giờ thu hồi khi chấp nhận đổi trả.")
+        if body.pickup_date < clock.today():
+            raise HTTPException(400, "Chọn ngày thu hồi từ hôm nay trở đi.")
+    note = (body.note or "").strip()
+    if body.action == ReturnAction.reject and (body.reject_reason is None or not note):
+        raise HTTPException(400, "Chọn lý do từ chối và nhập ghi chú gửi người mua.")
     courier = get_courier(db, body.courier_id) if body.courier_id is not None else None
     ret.status = apply(RETURN_FLOW, ret.status, body.action, actor)
     now = clock.now()
@@ -249,9 +284,13 @@ def admin_patch_return(code: str, body: ReturnPatch, user: StaffUser, db: Db) ->
         assert body.resolution is not None
         accept(db, ret, body.resolution)
         ret.courier_id = courier.id if courier else None
+        ret.pickup_date = body.pickup_date
+        ret.pickup_slot = body.pickup_slot
+        ret.note = note
         ret.decided_at = now
     elif body.action == ReturnAction.reject:
         ret.reject_reason = body.reject_reason
+        ret.note = note
         ret.decided_at = now
     else:
         ret.completed_at = now

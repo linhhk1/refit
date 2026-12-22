@@ -6,6 +6,7 @@ NEW_BUYER = {
     "phone": "0901 234 567",
     "email": "lan.ngo@example.com",
     "password": "phongtro2026",
+    "district": "dongda",
     "agree": True,
 }
 
@@ -42,7 +43,8 @@ def test_register_then_any_six_digits_verify_and_sign_in(client):
     verified = client.post("/api/auth/otp/verify", json={"phone": "0901234567", "code": "834201"})
     assert verified.status_code == 200
     assert verified.json()["status"] == "active" and verified.json()["code"].startswith("U-")
-    assert client.get("/api/auth/me").json()["name"] == "Ngô Thị Lan"
+    me = client.get("/api/auth/me").json()
+    assert (me["name"], me["district"]) == ("Ngô Thị Lan", "dongda")
 
 
 def test_register_rejects_duplicates_and_bad_input(client):
@@ -50,8 +52,9 @@ def test_register_rejects_duplicates_and_bad_input(client):
     assert duplicate.status_code == 409
     weak = client.post("/api/auth/register", json={**NEW_BUYER, "password": "abcdefgh"})
     assert weak.status_code == 400
-    seller_without_district = client.post("/api/auth/register", json={**NEW_BUYER, "role": "seller"})
-    assert seller_without_district.status_code == 400
+    for role in ("buyer", "seller"):
+        without_district = client.post("/api/auth/register", json={**NEW_BUYER, "role": role, "district": None})
+        assert without_district.status_code == 400 and "quận" in without_district.json()["detail"]
     admin = client.post("/api/auth/register", json={**NEW_BUYER, "role": "admin"})
     assert admin.status_code == 400
 

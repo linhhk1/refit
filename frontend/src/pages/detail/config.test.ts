@@ -5,7 +5,7 @@ import { configFromCodes, drop, initialConfig, restore, summarize, swap, undrop 
 const item = (code: string, price: number, status: Listing["status"] = "live"): Listing => ({
   length_cm: 80, width_cm: 50, height_cm: 75, weight_kg: 12, material: "", bulky: false, size_material: "",
   code, item_type: "BH", type_name: "", group: "hoc_tap", title: code, grade: "A", listed_price: price, status,
-  district: "caugiay", district_name: "Cầu Giấy", live_on: "2026-12-10", defects: [], image_id: null, combo_code: "C-1", whole_set_only: false,
+  district: "caugiay", district_name: "Cầu Giấy", live_on: "2026-12-10", defects: [], image_id: null, defect_image_id: null, combo_code: "C-1", whole_set_only: false,
 });
 const slot = (position: number, core: boolean, listing: Listing, swaps: Listing[] = [], state: ComboSlot["state"] = "live"): ComboSlot => ({ position, core, state, listing, swaps });
 

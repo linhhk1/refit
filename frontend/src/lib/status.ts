@@ -153,12 +153,13 @@ export function returnView(status: ReturnStatus, resolution: ReturnResolution | 
 export const RETURN_ISSUE: Record<ReturnIssue, string> = {
   khung_nut: "Khung nứt, gãy",
   moi_mot: "Mối mọt",
-  oc_long: "Ốc long không siết được",
-  chan_gap: "Chân gấp không khóa",
-  den_dien: "Đèn không sáng",
+  oc_long: "Ốc long không siết lại được",
+  chan_gap: "Chân gấp không khóa được",
+  den_dien: "Đèn hoặc phần điện không sáng",
   ngan_keo: "Ngăn kéo kẹt ray, không kéo ra được",
-  khac: "Khác",
+  khac: "Lỗi ẩn khác",
 };
+export const issueText = (issues: readonly ReturnIssue[]) => issues.map((i) => RETURN_ISSUE[i]).join("; ");
 
 export const RETURN_REJECT_REASON: Record<ReturnRejectReason, string> = {
   on_tem: "Lỗi đã ghi nhận trên tem hoặc thấy rõ trong ảnh",

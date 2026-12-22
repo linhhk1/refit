@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, select, update
 from sqlalchemy.orm import Session
 
@@ -122,6 +122,7 @@ class OrderLineOut(BaseModel):
     trip: int  # index into OrderOut.trips
     return_code: str | None  # the latest return request for this item
     return_status: ReturnStatus | None
+    payout_on: date | None  # staff only: when ReFit pays the seller, while the payout is held
 
 
 class SellerPickup(BaseModel):
@@ -174,6 +175,7 @@ class OrderOut(BaseModel):
     dispatched_at: datetime | None
     delivered_on: date | None
     cancelled_at: datetime | None
+    cancel_reason: str | None  # staff only
     return_until: date | None
     return_days_left: int | None
     return_open: bool
@@ -196,7 +198,10 @@ def order_out(db: Session, order: Order, actor: Actor) -> OrderOut:
     staff = Perm.staff in actor.perms or actor.system
     combos = {code: db.get_one(Combo, code) for code in {line.combo_code for line in order.lines} if code}
     pickups = None
+    payout_dates: dict[int, date] = {}
     if staff:
+        held = select(Payout).where(Payout.order_code == order.code, Payout.status == PayoutStatus.held)
+        payout_dates = {p.listing_id: p.release_on for p in db.scalars(held)}
         pickups = []
         for line in order.lines:
             seller = db.get_one(User, line.listing.seller_id)
@@ -224,6 +229,7 @@ def order_out(db: Session, order: Order, actor: Actor) -> OrderOut:
                 trip=line.trip,
                 return_code=returns[line.listing_id].code if line.listing_id in returns else None,
                 return_status=returns[line.listing_id].status if line.listing_id in returns else None,
+                payout_on=payout_dates.get(line.listing_id),
             )
             for line in order.lines
         ],
@@ -261,6 +267,7 @@ def order_out(db: Session, order: Order, actor: Actor) -> OrderOut:
         dispatched_at=order.dispatched_at,
         delivered_on=order.delivered_on,
         cancelled_at=order.cancelled_at,
+        cancel_reason=order.cancel_reason if staff else None,
         return_until=pricing.return_until(order.delivered_on) if delivered and order.delivered_on else None,
         return_days_left=pricing.return_days_left(order.delivered_on, today)
         if delivered and order.delivered_on
@@ -286,6 +293,7 @@ class OrderPatch(BaseModel):
     delivery_date: date | None = None
     delivery_slot: Slot | None = None
     courier_id: int | None = None  # with "confirm", or alone to change the courier before delivery
+    cancel_reason: str | None = Field(default=None, max_length=300)  # required with "cancel"
 
 
 class Person(BaseModel):
@@ -385,7 +393,7 @@ def checkout(body: CheckoutIn, session: VisitorSession, user: OptionalUser, db: 
 
 def claim_guest_orders(db: Session, user: User) -> None:
     """Guest orders placed with the buyer's verified phone join the buyer's account."""
-    if user.phone:
+    if user.phone and user.phone_verified:
         guest = and_(Order.buyer_id.is_(None), Order.phone == user.phone)
         db.execute(update(Order).where(guest).values(buyer_id=user.id))
         db.flush()
@@ -433,6 +441,9 @@ def admin_patch_order(code: str, body: OrderPatch, user: StaffUser, db: Db) -> O
     actor = actor_of(user)
     if body.action == OrderAction.assign:
         raise HTTPException(400, "Gửi courier_id để phân công Giao vận.")
+    cancel_reason = (body.cancel_reason or "").strip()
+    if body.action == OrderAction.cancel and not cancel_reason:
+        raise HTTPException(400, "Nhập lý do hủy đơn.")
     if body.delivery_date is not None or body.delivery_slot is not None:
         if body.delivery_date is not None and body.delivery_date < clock.today():
             raise HTTPException(400, "Chọn ngày giao từ hôm nay trở đi.")
@@ -444,6 +455,8 @@ def admin_patch_order(code: str, body: OrderPatch, user: StaffUser, db: Db) -> O
         order.courier_id = get_courier(db, body.courier_id).id
     if body.action is not None:
         act(db, order, body.action, actor)
+    if body.action == OrderAction.cancel:
+        order.cancel_reason = cancel_reason
     db.commit()
     return order_out(db, order, actor)
 
