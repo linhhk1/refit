@@ -22,10 +22,12 @@ Mỗi mục ghi: web đang thế nào, đổi thành gì, sửa ở đâu. Đư�
 | Thu phí trước rồi hoàn | Người bán đóng một khoản khi đăng, không bán được thì trả lại. Cần chốt mức thu. |
 | ReFit trả tiền món đồ | ReFit mua lại món không bán được. Cần vốn và kho. |
 
-**Ba điểm đang tạm chọn, chưa ai chốt:**
+**Các điểm đang tạm chọn, chưa ai chốt:**
 - Tem A/B/C: Kiểm định viên nhập % sau khi kiểm 10 tiêu chí.
 - Mức 650.000–1.000.000 ₫ của combo: tính trên tổng giá đăng lúc chưa Sale, chưa gồm phí giao.
 - Món quá cỡ xe máy: tính theo giá xe tải nhỏ của Ahamove, người mua trả.
+- Đơn có cả combo và món lẻ: mỗi đơn chỉ dùng một mã giảm phí giao, web tự lấy mã giảm được nhiều hơn.
+- Món lẻ đang Sale: vẫn được mã 5% như ngày thường, mốc 500.000 ₫ tính theo giá sau Sale.
 
 ---
 
@@ -111,7 +113,9 @@ Web hiện tại đã tính đúng như vậy. **Chỉ cần đổi mức giá t
 | 200.000 | 210.000 | 21.000 | 189.000 | 170.000 | 19.000 |
 | 600.000 | 630.000 | 63.000 | 567.000 | 480.000 | 87.000 |
 
+- Cột "ReFit còn lại" chưa trừ mã giảm phí giao ở mục 7.
 - Combo Sale thì giảm 10% cho từng món rồi cộng lại.
+- Sale giảm giá món, mã giảm phí giao giảm phí giao. Đây là hai khoản riêng, ngày 12–14 người mua được cả hai. Riêng mã của combo hạ từ 10% xuống 5%, xem mục 7.
 - Giá được giữ theo lúc người mua đặt đơn.
 
 ### Hết ngày 14 chưa bán được: gỡ tin
@@ -181,9 +185,39 @@ Hai trang của Ahamove lệch nhau: trang bảng giá ghi phụ phí 10.000–3
 
 **Cách chọn xe:** lấy món lớn nhất và tổng cân nặng trong chuyến. Combo có 3 món nội thất nên luôn tính xe tải. Mỗi người bán vẫn là một chuyến như hiện nay.
 
-Hiện phí giao ngay ở trang chi tiết combo, đừng để đến bước thanh toán mới thấy. Combo 650.000 ₫ giao 9 km tốn thêm khoảng 136.000–201.000 ₫, tức 21–31% giá combo.
+Hiện phí giao ngay ở trang chi tiết combo, đừng để đến bước thanh toán mới thấy. Combo 650.000 ₫ giao 9 km tốn thêm khoảng 136.000–201.000 ₫, tức 21–31% giá combo, chưa trừ mã giảm bên dưới.
 
-**Sửa ở:** `be/pricing.py` (`BE_*`, `BULKY_*`, `trip_fee`, `delivery_free`, `FREE_DELIVERY_FROM`), `be/cart.py`, `be/orders.py`, `fe/lib/size.ts`, `fe/pages/cart/ship.tsx`, `fe/pages/Cart.tsx`, `fe/pages/Items.tsx`, `fe/pages/Catalog.tsx`, `fe/pages/detail/`, `fe/pages/Home.tsx`, `fe/pages/About.tsx`, `fe/pages/Auth.tsx`, `fe/pages/Passport.tsx`, `fe/pages/Account.tsx`, `fe/pages/admin/`.
+### Mã giảm phí giao (thay cho miễn ship)
+
+| Trường hợp | Mức giảm | Tính trên |
+|---|---|---|
+| Mua combo, ngày 1–11 | **10%** | Giá combo |
+| Mua combo, ngày 12–14 (đang Sale) | **5%** | Giá combo sau Sale |
+| Mua món lẻ, tổng từ 500.000 ₫ | **5%** | Tổng giá các món lẻ, món đang Sale tính theo giá sau Sale |
+| Mua món lẻ, tổng dưới 500.000 ₫ | Không có mã | |
+
+- **ReFit chịu khoản giảm**, trừ vào phần 20% hoặc 25% của mình. Người bán vẫn nhận đủ.
+- Web tự áp mã, người mua không phải nhập. Dòng này nằm ngay dưới phí giao trong giỏ hàng, tên là **"Giảm phí giao"**.
+- Giảm tối đa bằng phí giao, làm tròn đến 1.000 ₫.
+- Mức mã được giữ theo lúc người mua đặt đơn, giống giá Sale.
+- Lý do hạ còn 5% khi Sale: cộng cả hai khoản 10% thì combo 840.000 ₫ chỉ còn cho ReFit 20.000 ₫. Hạ còn 5% thì còn 58.000 ₫, chưa trừ công kiểm định.
+- Trả hàng vì lỗi ẩn thì hoàn đúng số tiền người mua đã trả, tức là phí giao sau khi giảm.
+
+Ví dụ combo 840.000 ₫ giao 9 km bằng xe tải 100 kg: phí giao 136.000 ₫, giảm 84.000 ₫, người mua trả phí giao còn 52.000 ₫. Cùng combo đó ở ngày 12–14: giá còn 756.000 ₫, giảm phí giao 38.000 ₫, người mua trả phí giao còn 98.000 ₫.
+
+**Câu hiện cho người mua:**
+- Trang combo, ngày 1–11: "Giảm phí giao 10% giá combo"
+- Trang combo, ngày 12–14: "Giảm phí giao 5% giá combo sau Sale"
+- Giỏ món lẻ chưa đủ mốc: "Mua thêm 120.000 ₫ món lẻ để được giảm phí giao 5% giá trị đơn"
+
+### Đề xuất thêm để giảm phí giao, chưa chốt
+
+Mã giảm không đủ cho món lẻ cồng kềnh giá thấp. Ví dụ cây treo đồ 168.000 ₫ giao 3 km đã tốn 131.000 ₫.
+- Thêm ô "Kích thước khi tháo gọn" lúc kiểm định. Món gói được trong 90×70×90 cm thì đi xe máy, giao 3 km khoảng 60.000 ₫.
+- Ưu tiên hiện món cùng quận với người mua, kèm phí giao trên thẻ sản phẩm.
+- Cân nhắc không nhận món cồng kềnh giá thấp mà không tháo được.
+
+**Sửa ở:** `be/pricing.py` (`BE_*`, `BULKY_*`, `trip_fee`, `delivery_free`, `FREE_DELIVERY_FROM`), `be/cart.py`, `be/orders.py`, `be/market.py` (lưu số tiền giảm phí giao), `fe/lib/size.ts`, `fe/pages/cart/ship.tsx`, `fe/pages/Cart.tsx`, `fe/pages/Items.tsx`, `fe/pages/Catalog.tsx`, `fe/pages/detail/`, `fe/pages/Home.tsx`, `fe/pages/About.tsx`, `fe/pages/Auth.tsx`, `fe/pages/Passport.tsx`, `fe/pages/Account.tsx`, `fe/pages/admin/`.
 
 ## 8. Thanh toán trước bằng mã QR
 
@@ -208,7 +242,7 @@ Hiện phí giao ngay ở trang chi tiết combo, đừng để đến bước t
 | Chủ tài khoản | Hoang Khanh Linh |
 | Ngân hàng | Vietcombank |
 | Số tài khoản | 1835264565 |
-| Số tiền | Tổng cộng, gồm phí giao |
+| Số tiền | Tổng cộng, gồm phí giao đã trừ mã giảm |
 | Nội dung chuyển khoản | Mã combo, ví dụ `CHT02`. Mua món lẻ thì là mã món, ví dụ `RFGH0192` |
 
 **Cảnh báo**, đặt ngay dưới nội dung chuyển khoản, dùng khung màu đỏ như các lỗi hiện có:
@@ -244,7 +278,7 @@ Các nút:
 
 | Nút | Kết quả |
 |---|---|
-| **Đã nhận tiền, xác nhận đơn** (nút chính) | Hỏi lại một lần: "Bạn đã thấy 587.000 ₫ với nội dung RFBH0142 trong tài khoản Vietcombank?". Đồng ý thì đơn chuyển sang Đang lấy hàng, người mua thấy lịch giao đã chốt. |
+| **Đã nhận tiền, xác nhận đơn** (nút chính) | Hỏi lại một lần: "Bạn đã thấy 617.000 ₫ với nội dung RFBH0142 trong tài khoản Vietcombank?". Đồng ý thì đơn chuyển sang Đang lấy hàng, người mua thấy lịch giao đã chốt. |
 | **Chưa thấy tiền** (nút phụ) | Người mua thấy: "ReFit chưa nhận được khoản chuyển của bạn. Kiểm tra lại giao dịch hoặc gọi 0243 777 2026." |
 | **Hủy đơn** | Như hiện nay, bắt buộc nhập lý do. Đơn đã nhận tiền thì hiện thêm việc "Cần hoàn tiền". |
 
@@ -252,19 +286,23 @@ Nút "Xác nhận đơn" hiện tại bỏ đi, vì xác nhận tiền cũng là
 
 ### 8.3. Quản trị: bảng chia tiền
 
-Hiện cho từng món và cả đơn. Ví dụ món 600.000 ₫ đang Sale, phí giao 20.000 ₫:
+Hiện cho từng món và cả đơn. Phí giao và mã giảm chỉ hiện ở dòng cả đơn. Ba ví dụ:
+- **Món lẻ đang Sale:** người bán đặt 600.000 ₫, giao 3 km bằng xe tải 100 kg.
+- **Combo, ngày 1–11:** người bán đặt 400.000 + 200.000 + 200.000 ₫, giao 9 km bằng xe tải 100 kg.
+- **Combo đang Sale:** cùng combo và phí giao đó, mua ở ngày 12–14.
 
-| Dòng | Số tiền | Cách tính |
-|---|---|---|
-| Giá đăng | 630.000 | Giá người bán đặt + 5% |
-| Giảm Sale (ReFit chịu) | −63.000 | 10% giá đăng, chỉ hiện khi có Sale |
-| **Giá bán** | **567.000** | Người mua trả cho món đồ |
-| **Người bán nhận** | **480.000** | Giá người bán đặt − hoa hồng |
-| **ReFit nhận** | **87.000** | Giá bán − người bán nhận |
-| Phí giao | 20.000 | Người mua trả, chuyển cho Ahamove, không tính vào doanh thu |
-| Tổng tiền về tài khoản | 587.000 | Giá bán + phí giao |
+| Dòng | Món lẻ đang Sale | Combo, ngày 1–11 | Combo đang Sale | Cách tính |
+|---|---|---|---|---|
+| Giá đăng | 630.000 | 840.000 | 840.000 | Giá người bán đặt + 5% |
+| Giảm Sale (ReFit chịu) | −63.000 | | −84.000 | 10% giá đăng, chỉ hiện khi có Sale |
+| **Giá bán** | **567.000** | **840.000** | **756.000** | Tiền món đồ |
+| **Người bán nhận** | **480.000** | **660.000** | **660.000** | Giá người bán đặt − hoa hồng |
+| Giảm phí giao (ReFit chịu) | −28.000 | −84.000 | −38.000 | Theo mục 7, chỉ hiện khi có mã |
+| **ReFit nhận** | **59.000** | **96.000** | **58.000** | Giá bán − người bán nhận − giảm phí giao |
+| Phí giao trả Ahamove | 78.000 | 136.000 | 136.000 | Không tính vào doanh thu |
+| **Tổng tiền về tài khoản** | **617.000** | **892.000** | **854.000** | Giá bán + phí giao − giảm phí giao |
 
-Người bán nhận + ReFit nhận phải luôn bằng Giá bán.
+Người bán nhận + ReFit nhận + phí giao trả Ahamove phải luôn bằng tổng tiền về tài khoản.
 
 ### 8.4. Cần làm để chạy được
 
@@ -304,8 +342,11 @@ Người bán nhận + ReFit nhận phải luôn bằng Giá bán.
 - [ ] Chấm 85% ra Tem A, 84% ra Tem B, 74% ra Tem C, 69% bị từ chối.
 - [ ] Món 630.000 ₫ ở ngày 11 chưa có tag. Sang ngày 12 có tag Sale, giá còn 567.000 ₫, người bán vẫn nhận 480.000 ₫.
 - [ ] Sang ngày 15 món không còn trên web.
+- [ ] Combo 840.000 ₫ ở ngày 1–11 được giảm phí giao 84.000 ₫. Phí giao chỉ 78.000 ₫ thì giảm đúng 78.000 ₫.
+- [ ] Món lẻ tổng 499.000 ₫ không có mã, 500.000 ₫ được giảm 25.000 ₫.
+- [ ] Combo 840.000 ₫ sang ngày 12: giá còn 756.000 ₫, giảm phí giao 38.000 ₫ (5%, không phải 10%), người bán vẫn nhận 660.000 ₫, ReFit nhận 58.000 ₫.
 - [ ] Quét mã QR bằng app ngân hàng thật: hiện đúng tên, số tài khoản, số tiền và nội dung.
 - [ ] Bấm "Tôi đã chuyển khoản": đơn ở Quản trị đổi nhãn nhưng chưa thành đã thanh toán.
 - [ ] Quản trị bấm "Đã nhận tiền, xác nhận đơn": người mua thấy "Đã thanh toán" cùng lịch và địa chỉ giao.
-- [ ] Thẻ đơn hiện đủ thời gian mong muốn, ghi chú, giá bán, người bán nhận và ReFit nhận.
+- [ ] Thẻ đơn hiện đủ thời gian mong muốn, ghi chú, giá bán, người bán nhận và ReFit nhận. Ba khoản người bán, ReFit và Ahamove cộng lại bằng tổng tiền về tài khoản.
 - [ ] Gửi đổi trả ở giờ thứ 23 được nhận, giờ thứ 25 bị từ chối.
