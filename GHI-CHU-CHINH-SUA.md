@@ -14,14 +14,6 @@ Mỗi mục ghi: web đang thế nào, đổi thành gì, sửa ở đâu. Đư�
 
 ## Còn chờ chốt
 
-**Hết 14 ngày thì "hoàn tiền cho người bán" là hoàn khoản nào?** Web hiện không thu trước của người bán đồng nào, nên chưa có gì để hoàn. Ba hướng:
-
-| Hướng | Nghĩa là |
-|---|---|
-| Không có gì để hoàn | Đăng bán vẫn miễn phí. Hết hạn thì gỡ tin và báo người bán. |
-| Thu phí trước rồi hoàn | Người bán đóng một khoản khi đăng, không bán được thì trả lại. Cần chốt mức thu. |
-| ReFit trả tiền món đồ | ReFit mua lại món không bán được. Cần vốn và kho. |
-
 **Các điểm đang tạm chọn, chưa ai chốt:**
 - Tem A/B/C: Kiểm định viên nhập % sau khi kiểm 10 tiêu chí.
 - Mức 650.000–1.000.000 ₫ của combo: tính trên tổng giá đăng lúc chưa Sale, chưa gồm phí giao.
@@ -119,11 +111,32 @@ Web hiện tại đã tính đúng như vậy. **Chỉ cần đổi mức giá t
 - Giá được giữ theo lúc người mua đặt đơn.
 
 ### Hết ngày 14 chưa bán được: gỡ tin
-- Gỡ tin vĩnh viễn khỏi website, hoàn tiền cho người bán (khoản nào thì xem "Còn chờ chốt") và báo cho họ biết.
+- Gỡ tin vĩnh viễn khỏi website, trả người bán khoản hỗ trợ giữ đồ (bên dưới) và báo cho họ biết.
 - Tin đã gỡ không mở lại được và không còn hiện ở trang người mua. Quản trị vẫn xem được trong lịch sử.
 - Combo dùng chung một đồng hồ 14 ngày, hết hạn thì gỡ cả bộ.
 - Món đang có đơn chờ thanh toán thì chưa gỡ. Nếu đơn bị hủy sau ngày 14 thì gỡ luôn.
 - Quét tem QR của món đã gỡ thì hiện "Tin đã hết hạn", không hiện nút mua.
+
+### Hỗ trợ giữ đồ cho người bán
+
+ReFit trả khi món hết 14 ngày mà chưa bán được. Trên web gọi là **"hỗ trợ giữ đồ"**, không gọi là "hoàn tiền" (ReFit chưa thu gì của người bán) hay "phí lưu kho" (đồ vẫn ở nhà họ).
+
+| Loại | Mức trả |
+|---|---|
+| Món nhỏ: kệ sách mini, ghế xếp, tủ giày, đèn, hộp | 10.000 ₫ |
+| Món vừa: bàn, ghế xoay, kệ treo, gương đứng | 25.000 ₫ |
+| Combo | 50.000 ₫ cả bộ, không cộng thêm theo từng món |
+
+**Chỉ trả khi đủ cả ba điều kiện:**
+1. Món đã qua kiểm định và giá người bán đặt không cao hơn mức ReFit gợi ý lúc kiểm định. Đặt cao hơn vẫn đăng được, nhưng không có hỗ trợ.
+2. Người bán để tin đủ 14 ngày, không tự rút và không từ chối giao khi có đơn.
+3. Mỗi món chỉ được nhận một lần, kể cả khi đăng lại.
+
+**Cần thêm trên web:**
+- Bước kiểm định: ô "Giá ReFit gợi ý". Người bán đặt giá cao hơn thì hiện: "Giá này cao hơn mức ReFit gợi ý, nên món sẽ không có hỗ trợ giữ đồ."
+- Quản trị: danh sách "Cần trả hỗ trợ" gồm người bán, món, số tiền và nút "Đã trả".
+- Trang tiền nhận của người bán: dòng "Hỗ trợ giữ đồ", tách khỏi tiền bán hàng.
+- Câu hiện cho người bán: "Sau 14 ngày chưa bán được, ReFit gỡ tin và gửi bạn khoản hỗ trợ giữ đồ từ 10.000 đến 50.000 ₫, theo loại món."
 
 ### Bỏ
 - Toàn bộ phần giảm 30% hoa hồng từ ngày 15 và gợi ý giảm giá sau ngày 21.
@@ -342,6 +355,8 @@ Người bán nhận + ReFit nhận + phí giao trả Ahamove phải luôn bằn
 - [ ] Chấm 85% ra Tem A, 84% ra Tem B, 74% ra Tem C, 69% bị từ chối.
 - [ ] Món 630.000 ₫ ở ngày 11 chưa có tag. Sang ngày 12 có tag Sale, giá còn 567.000 ₫, người bán vẫn nhận 480.000 ₫.
 - [ ] Sang ngày 15 món không còn trên web.
+- [ ] Hết hạn, đủ điều kiện: kệ sách mini được 10.000 ₫, bàn 25.000 ₫, combo 50.000 ₫ cả bộ.
+- [ ] Không có hỗ trợ khi: giá cao hơn mức ReFit gợi ý, người bán tự rút tin, người bán từ chối giao, hoặc món đã nhận hỗ trợ một lần.
 - [ ] Combo 840.000 ₫ ở ngày 1–11 được giảm phí giao 84.000 ₫. Phí giao chỉ 78.000 ₫ thì giảm đúng 78.000 ₫.
 - [ ] Món lẻ tổng 499.000 ₫ không có mã, 500.000 ₫ được giảm 25.000 ₫.
 - [ ] Combo 840.000 ₫ sang ngày 12: giá còn 756.000 ₫, giảm phí giao 38.000 ₫ (5%, không phải 10%), người bán vẫn nhận 660.000 ₫, ReFit nhận 58.000 ₫.
