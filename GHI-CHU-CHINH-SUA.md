@@ -12,15 +12,6 @@ Mỗi mục ghi: web đang thế nào, đổi thành gì, sửa ở đâu. Đư�
 - Câu chữ trên trang đang chạy gần như trùng GitHub, chỉ lệch tên một kiểm định viên (Nguyễn Thị Bảo Thư) và phần mô tả trang. Hai chỗ này có vẻ được sửa thẳng trên AI Studio. Chép chúng về GitHub trước, nếu không lần đưa bản mới lên sẽ mất.
 - Cấu trúc dữ liệu sẽ đổi mà dự án không có migration, nên phải tạo lại dữ liệu mẫu.
 
-## Còn chờ chốt
-
-**Các điểm đang tạm chọn, chưa ai chốt:**
-- Tem A/B/C: Kiểm định viên nhập % sau khi kiểm 10 tiêu chí.
-- Mức 650.000–1.000.000 ₫ của combo: tính trên tổng giá đăng lúc chưa Sale, chưa gồm phí giao.
-- Món quá cỡ xe máy: tính theo giá xe tải nhỏ của Ahamove, người mua trả.
-- Đơn có cả combo và món lẻ: mỗi đơn chỉ dùng một mã giảm phí giao, web tự lấy mã giảm được nhiều hơn.
-- Món lẻ đang Sale: vẫn được mã 5% như ngày thường, mốc 500.000 ₫ tính theo giá sau Sale.
-
 ---
 
 ## 1. Đổi trả trong 24 giờ
@@ -65,6 +56,7 @@ Giá tùy tình trạng và chất lượng sản phẩm. Mỗi nhóm có nhiề
 - Đèn bàn và gương để bàn không còn trong combo, chỉ bán lẻ.
 - Bộ lọc giá combo hiện là dưới 1.200.000, 1.200.000–1.500.000 và trên 1.500.000 ₫. Đổi thành 650.000–800.000 và 800.000–1.000.000 ₫.
 - Khi người bán đăng cả bộ, web kiểm tra đủ 3 món và tổng giá trong khoảng 650.000–1.000.000 ₫. Ngoài khoảng này thì báo người bán chỉnh giá hoặc đăng thành món lẻ.
+- Khoảng giá này tính trên tổng giá đăng (đã cộng 5%) lúc chưa Sale, chưa gồm phí giao. Combo đang Sale còn dưới 650.000 ₫ vẫn hợp lệ.
 
 **Sửa ở:** `be/items.py` (`TYPES`, `GROUP_NAMES`, `combo_ok`), `be/seller.py`, `fe/pages/Sell.tsx`, `fe/pages/Catalog.tsx` (`BUDGETS`), `fe/pages/Home.tsx`, `fe/pages/About.tsx`.
 
@@ -155,7 +147,7 @@ ReFit trả khi món hết 14 ngày mà chưa bán được. Trên web gọi là
 | **Tem B – Rất tốt** | Từ 75% đến dưới 85% | Sản phẩm vẫn đảm bảo kết cấu vững chắc, kích thước ổn định và đầy đủ công năng. Có dấu hiệu sử dụng nhẹ tùy theo chất liệu (ví dụ: xước dăm nhỏ trên khung sắt/inox, vết cấn nhẹ ở mép gỗ hoặc sờn rất nhẹ ở đệm ghế) nhưng khó nhận thấy và không ảnh hưởng đến thẩm mỹ chung. |
 | **Tem C – Khá tốt** | Từ 70% đến dưới 75% | Sản phẩm có vết hao mòn rõ hơn theo thời gian sử dụng (bạc màu nhẹ trên chất liệu, trầy xước bề mặt dễ thấy hơn) hoặc thiếu một vài phụ kiện phụ không quan trọng, song khung sườn vẫn chắc chắn, sử dụng ổn định và có mức giá tiết kiệm nhất trong nhóm sản phẩm cùng loại và cùng kích thước. |
 
-- Màn hình kiểm định thêm ô nhập %, web tự ra Tem A, B, C hoặc từ chối.
+- Kiểm định viên kiểm đủ 10 tiêu chí rồi nhập % chất lượng. Màn hình kiểm định thêm ô này, web tự ra Tem A, B, C hoặc từ chối.
 - Đổi chữ "Hạng A/B/C" thành "Tem A/B/C" ở mọi trang.
 
 **Sửa ở:** `be/pricing.py` (`inspection_grade`), `be/admin.py`, `fe/pages/AdminQC.tsx`, `fe/pages/admin/qcGrade.ts`, `fe/lib/status.ts`, `fe/components/GradeStamp.tsx`, và phần mô tả hạng ở Trang chủ, Món lẻ, Combo, Tem QR, Chính sách, Đăng nhập.
@@ -196,7 +188,7 @@ Hai trang của Ahamove lệch nhau: trang bảng giá ghi phụ phí 10.000–3
 | 9 km | 52.000 | 92.000 | 136.000 | 201.000 |
 | 12 km | 68.000 | 108.000 | 157.000 | 232.000 |
 
-**Cách chọn xe:** lấy món lớn nhất và tổng cân nặng trong chuyến. Combo có 3 món nội thất nên luôn tính xe tải. Mỗi người bán vẫn là một chuyến như hiện nay.
+**Cách chọn xe:** lấy món lớn nhất và tổng cân nặng trong chuyến. Combo có 3 món nội thất nên luôn tính xe tải. Món quá cỡ xe máy tính theo giá xe tải nhỏ của Ahamove, người mua trả. Mỗi người bán vẫn là một chuyến như hiện nay.
 
 Hiện phí giao ngay ở trang chi tiết combo, đừng để đến bước thanh toán mới thấy. Combo 650.000 ₫ giao 9 km tốn thêm khoảng 136.000–201.000 ₫, tức 21–31% giá combo, chưa trừ mã giảm bên dưới.
 
@@ -211,6 +203,8 @@ Hiện phí giao ngay ở trang chi tiết combo, đừng để đến bước t
 
 - **ReFit chịu khoản giảm**, trừ vào phần 20% hoặc 25% của mình. Người bán vẫn nhận đủ.
 - Web tự áp mã, người mua không phải nhập. Dòng này nằm ngay dưới phí giao trong giỏ hàng, tên là **"Giảm phí giao"**.
+- Mỗi đơn chỉ dùng một mã. Đơn có cả combo và món lẻ thì web tự lấy mã giảm được nhiều hơn.
+- Món lẻ đang Sale vẫn được mã 5%, mốc 500.000 ₫ tính theo giá sau Sale.
 - Giảm tối đa bằng phí giao, làm tròn đến 1.000 ₫.
 - Mức mã được giữ theo lúc người mua đặt đơn, giống giá Sale.
 - Lý do hạ còn 5% khi Sale: cộng cả hai khoản 10% thì combo 840.000 ₫ chỉ còn cho ReFit 20.000 ₫. Hạ còn 5% thì còn 58.000 ₫, chưa trừ công kiểm định.
@@ -358,6 +352,8 @@ Người bán nhận + ReFit nhận + phí giao trả Ahamove phải luôn bằn
 - [ ] Hết hạn, đủ điều kiện: kệ sách mini được 10.000 ₫, bàn 25.000 ₫, combo 50.000 ₫ cả bộ.
 - [ ] Không có hỗ trợ khi: giá cao hơn mức ReFit gợi ý, người bán tự rút tin, người bán từ chối giao, hoặc món đã nhận hỗ trợ một lần.
 - [ ] Combo 840.000 ₫ ở ngày 1–11 được giảm phí giao 84.000 ₫. Phí giao chỉ 78.000 ₫ thì giảm đúng 78.000 ₫.
+- [ ] Đơn có combo 840.000 ₫ (ngày 1–11) và món lẻ 500.000 ₫: chỉ giảm phí giao một lần, 84.000 ₫, không cộng thêm 25.000 ₫. Phí giao thấp hơn thì giảm bằng phí giao.
+- [ ] Combo giá đăng 650.000 ₫ sang ngày 12 còn 585.000 ₫ vẫn được bán.
 - [ ] Món lẻ tổng 499.000 ₫ không có mã, 500.000 ₫ được giảm 25.000 ₫.
 - [ ] Combo 840.000 ₫ sang ngày 12: giá còn 756.000 ₫, giảm phí giao 38.000 ₫ (5%, không phải 10%), người bán vẫn nhận 660.000 ₫, ReFit nhận 58.000 ₫.
 - [ ] Quét mã QR bằng app ngân hàng thật: hiện đúng tên, số tài khoản, số tiền và nội dung.
